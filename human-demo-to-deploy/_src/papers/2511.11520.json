@@ -1,0 +1,166 @@
+{
+ "id": "2511.11520",
+ "short": "Video World Model Eval",
+ "title": "Scalable Policy Evaluation with Video World Models",
+ "affil": "NVIDIA Research、University of Toronto、Vector Institute",
+ "date": "2025-11（v3：2025-12-04）",
+ "one_line": "把 Cosmos 影片模型加上動作條件當作策略評估環境，RoboMimic 四任務 Pearson 0.833 至 0.879",
+ "what": [
+  "以預訓練的 Cosmos-Predict2 2B 影片模型為骨幹，把動作經 Fourier 特徵與 MLP 加進時間嵌入。",
+  "用人類遙操作示範，加上不同表現策略的 rollout（含失敗）訓練模型。",
+  "給定初始畫面，讓策略與影片模型閉環互動，自回歸生成 rollout 影片。",
+  "由 VLM 判斷每支影片是否完成任務，得到各策略的預測成功率。",
+  "與真實成功率比較 Pearson 與 MMRV；RoboMimic 以模擬器結果為真值，另測 Bridge 實機。"
+ ],
+ "setup": {
+  "robot": "RoboMimic 模擬手臂；實機為 Bridge 設定（文中未寫型號）",
+  "effector": "其他：夾爪，類型未說明",
+  "sensors": "RoboMimic：夾爪視角與外部視角兩台相機",
+  "human_capture": "無",
+  "tasks": "RoboMimic：Lift、Can、Square、Tool Hang；Bridge 實機：舉起鍋子、紅蘿蔔、茄子、杯子",
+  "sim": "RoboMimic / Robosuite（作為真值）"
+ },
+ "data": {
+  "human": "無",
+  "robot": "RoboMimic 1,700 條示範加策略 rollout；實機用 Bridge V2 加自收 300 條",
+  "sim": "示範資料集由 30 萬擴增到 110 萬個轉移",
+  "model": "Cosmos-Predict2-Video2World-2B，2B 可訓練參數",
+  "compute": "未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "訓練資料",
+   "sub": "示範加策略 rollout"
+  },
+  {
+   "label": "動作條件化",
+   "sub": "Fourier 特徵加 MLP"
+  },
+  {
+   "label": "閉環生成",
+   "sub": "從初始畫面自回歸"
+  },
+  {
+   "label": "VLM 判定",
+   "sub": "成功或失敗"
+  },
+  {
+   "label": "相關分析",
+   "sub": "Pearson 與 MMRV"
+  }
+ ],
+ "results": [
+  {
+   "claim": "預測與模擬器真實成功率的 Pearson：Lift 0.879、Can 0.860、Square 0.847、Tool Hang 0.833",
+   "line": "L116",
+   "quote": "| Cosmos-Predict2-2B (Ours) | 0.879 | 0.015 | 0.860 | 0.141 | 0.847 | 0.165 | 0.833 | 0.217 |"
+  },
+  {
+   "claim": "訓練資料去掉策略 rollout 後，Square 降到 0.505、Tool Hang 降到 0.502",
+   "line": "L117",
+   "quote": "| w/o Policy Rollouts | 0.856 | 0.222 | 0.744 | 0.226 | 0.505 | 0.384 | 0.502 | 0.288 |"
+  },
+  {
+   "claim": "不用預訓練權重從頭訓練，Square 的 Pearson 降到 0.523",
+   "line": "L118",
+   "quote": "| w/o Pre-trained Weights | 0.822 | 0.220 | 0.716 | 0.233 | 0.523 | 0.245 | 0.645 | 0.363 |"
+  },
+  {
+   "claim": "從頭訓練的 IRASim 在 Square 只有 0.213，是所有模型中最低",
+   "line": "L122",
+   "quote": "| IRASim | 0.835 | 0.103 | 0.780 | 0.230 | 0.213 | 0.708 | 0.642 | 0.330 |"
+  },
+  {
+   "claim": "用 VLM 自動判定任務是否完成，準確率只有 65% 到 80%",
+   "line": "L251",
+   "quote": "Often, VLM annotations achieve only 65–80% accuracy."
+  },
+  {
+   "claim": "加入訓練的執行紀錄來自其他策略，受評的策略不重複使用",
+   "line": "L175",
+   "quote": "the policies used to generate rollouts for training are not reused in later policy evaluation experiments"
+  },
+  {
+   "claim": "Bridge 實機任務是舉起鍋子、紅蘿蔔、茄子、杯子，論文沒有說明物件材質",
+   "line": "L228",
+   "quote": "The evaluated tasks include \"lift the pot\", \"lift the carrot\", \"lift the eggplant\", and \"lift the cup\"."
+  }
+ ],
+ "bars": {
+  "title": "Square 任務：預測與真實成功率的 Pearson",
+  "unit": "其他",
+  "source": "Table I, L116–122",
+  "items": [
+   {
+    "label": "Cosmos-P2-2B",
+    "value": 0.847,
+    "hl": true
+   },
+   {
+    "label": "無策略 rollout",
+    "value": 0.505,
+    "hl": false
+   },
+   {
+    "label": "無預訓練權重",
+    "value": 0.523,
+    "hl": false
+   },
+   {
+    "label": "Cosmos-P1-7B",
+    "value": 0.606,
+    "hl": false
+   },
+   {
+    "label": "Wan-2.1-14B",
+    "value": 0.801,
+    "hl": false
+   },
+   {
+    "label": "IRASim",
+    "value": 0.213,
+    "hl": false
+   }
+  ]
+ },
+ "baseline": {
+  "has": false,
+  "note": "評估方法論文，沒有同量機器人資料的比較；最接近的是去掉策略 rollout 的消融，Square 由 0.847 降到 0.505。"
+ },
+ "limits": [
+  {
+   "text": "即使擴大資料，模型仍無法遵守物件恆存與剛體互動等基本物理約束",
+   "line": "L46",
+   "who": "作者"
+  },
+  {
+   "text": "夾爪位移很小時，模型常直接複製條件畫面，使環境停滯不動",
+   "line": "L248",
+   "who": "作者"
+  },
+  {
+   "text": "Bridge 實機結果只在圖中呈現正相關，正文沒有給出數字",
+   "line": "L232",
+   "who": "本站"
+  },
+  {
+   "text": "未報告可變形物或顆粒的結果（實機任務的物件材質未說明）；文中引用的附錄不在全文內，資料與算力細節不明",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "作者表示計畫釋出評估流程、初始畫面、模型與 VLM 設定；是否已釋出未說明",
+ "figures": [
+  {
+   "fig": "Fig. 1",
+   "caption_zh": "方法概觀：策略在影片模型中依動作與初始畫面生成 rollout，VLM 判定成敗，再計算預測與實際表現的相關。"
+  },
+  {
+   "fig": "Fig. 8",
+   "caption_zh": "常見失敗：物件憑空消失或被幻想進夾爪，以及兩個視角畫面不一致，這些都會讓評估偏高或偏低。"
+  }
+ ],
+ "project_url": "",
+ "takeaway": "本站看法：若日後想用影片模型評估策略，從現在起保留所有實機 rollout（含失敗）很值得，因為本文缺少策略 rollout 時相關係數明顯下降。"
+}

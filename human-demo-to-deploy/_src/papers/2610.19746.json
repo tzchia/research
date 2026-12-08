@@ -1,0 +1,161 @@
+{
+ "id": "2610.19746",
+ "short": "CapPro",
+ "title": "One-Shot Human Video-Guided Adaptation for Vision-Language-Action Models",
+ "affil": "北京理工大學；深圳北理莫斯科大學；AInnovation Technology Group",
+ "date": "2026-10（v3：2026-11-29）；會議未說明",
+ "one_line": "用一段人類示範影片引導預訓練 VLA 做未見任務，模擬中未見任務平均成功率由 10.5% 升到 29.5%。",
+ "what": [
+  "以預訓練的 π0.5 VLA 策略為基礎，用 13 個來源任務的機器人示範與對應人類影片訓練。",
+  "從一段人類示範影片取 8 個畫格，加上影片進度編碼，壓縮成精簡的影片表徵。",
+  "以目前機器人觀測為條件擷取「執行情境」特徵；訓練時用人工分段的階段說明文字監督。",
+  "動作頭把影片表徵與執行情境加入原本的動作前綴，以 flow matching 產生動作區塊。",
+  "部署時對未見任務只給一段人類影片，不需目標任務的機器人示範，也不微調。"
+ ],
+ "setup": {
+  "robot": "模擬：RoboTwin 2.0 雙臂；實機：ARX AC one 雙臂（兩支 X5）",
+  "effector": "其他：機器人原廠夾爪，類型未說明",
+  "sensors": "三台 RealSense 435：俯視、左手腕、右手腕",
+  "human_capture": "第一人稱人類示範影片，錄製裝置未說明",
+  "tasks": "模擬 39 個任務（13 個來源、26 個目標）；實機 10 個：物品放入盒子或架子、摺衣物與毛巾、工件分類",
+  "sim": "RoboTwin 2.0"
+ },
+ "data": {
+  "human": "訓練 130 段、評估 780 段；實機每任務 4 段；總時數未說明",
+  "robot": "模擬 7,150 條軌跡（13 個來源任務各 550 條）；目標任務 0 條；實機條數未說明",
+  "sim": "RoboTwin 2.0 產生的機器人軌跡（即上列 7,150 條）",
+  "model": "π0.5 加 LoRA，訓練 100K 步，batch 128；參數量未說明",
+  "compute": "未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "人類影片",
+   "sub": "單段，取 8 個畫格"
+  },
+  {
+   "label": "影片表徵",
+   "sub": "進度編碼與取樣壓縮"
+  },
+  {
+   "label": "執行情境",
+   "sub": "依目前機器人觀測擷取"
+  },
+  {
+   "label": "動作頭",
+   "sub": "flow matching"
+  },
+  {
+   "label": "機器人動作",
+   "sub": "動作區塊 H=50"
+  }
+ ],
+ "results": [
+  {
+   "claim": "模擬 26 個未見任務平均成功率：不給影片的 π0.5 為 10.5%，CapPro 為 29.5%。",
+   "line": "L28",
+   "quote": "improving target-task average success rate from 10.5% to 29.5% while maintaining strong performance on seen tasks"
+  },
+  {
+   "claim": "CapPro 的 29.5% 仍低於使用目標任務機器人示範的全監督參考 48.7%。",
+   "line": "L262",
+   "quote": "CapPro achieves a target average of 29.5%, compared with 48.7% for the fully supervised reference."
+  },
+  {
+   "claim": "實機 7 個未見任務平均成功率由 33.6%（不給影片）升到 60.0%，每任務 20 次。",
+   "line": "L339",
+   "quote": "CapPro improves the average success rate on unseen tasks from 33.6% to 60.0%"
+  },
+  {
+   "claim": "實機 Target-B 四個較難任務，基準策略全為 0%，CapPro 平均 35.0%。",
+   "line": "L339",
+   "quote": "Notably, CapPro achieves 35.0% on Target-B, where the baseline fails all four tasks."
+  },
+  {
+   "claim": "給錯任務的影片時，未見任務平均成功率掉到 8.0%，比不給影片的 10.5% 還低。",
+   "line": "L299",
+   "quote": "The substantial drop with mismatched videos (8.0%) shows that the effectiveness of video guidance relies on task-level correspondence"
+  },
+  {
+   "claim": "失敗分析中最常見的是最終狀態未達成功標準，佔 2,600 次失敗的 33.8%。",
+   "line": "L265",
+   "quote": "The most frequent failure type is final-state and goal completion failure (E5, 33.8%)"
+  }
+ ],
+ "bars": {
+  "title": "RoboTwin 26 個未見任務平均成功率",
+  "unit": "%",
+  "source": "Table 3, L245–L252",
+  "items": [
+   {
+    "label": "π0.5 無影片",
+    "value": 10.5,
+    "hl": false
+   },
+   {
+    "label": "Direct Prefix",
+    "value": 6.9,
+    "hl": false
+   },
+   {
+    "label": "SeeTraceAct",
+    "value": 20.2,
+    "hl": false
+   },
+   {
+    "label": "HOST",
+    "value": 20.7,
+    "hl": false
+   },
+   {
+    "label": "CapPro",
+    "value": 29.5,
+    "hl": true
+   },
+   {
+    "label": "π0.5 全監督參考",
+    "value": 48.7,
+    "hl": false
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有只用機器人資料的比較：同樣來源任務資料、不給影片的 π0.5 為 10.5%。沒有等量額外機器人資料的比較。"
+ },
+ "limits": [
+  {
+   "text": "與完整機器人監督相比仍有差距，任務差異越大越明顯。",
+   "line": "L344",
+   "who": "作者"
+  },
+  {
+   "text": "未見任務的失敗主要來自最終狀態未達標、目標定位錯誤與步驟順序錯誤。",
+   "line": "L266",
+   "who": "作者"
+  },
+  {
+   "text": "來源任務仍需每任務數百條機器人示範與 π0.5 預訓練模型；實機示範條數與運算資源未說明。",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "實機每任務只有 20 次試驗，也沒有測試精細放置、工具使用或顆粒狀物體。",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "僅提供專案頁面；程式碼、權重、資料與授權未說明",
+ "figures": [
+  {
+   "fig": "Figure 2",
+   "caption_zh": "整體架構：人類影片先壓縮成影片表徵，再依目前機器人畫面擷取執行情境，兩者一起送入 π0.5 的動作頭。階段說明文字只在訓練時使用。"
+  },
+  {
+   "fig": "Figure 4",
+   "caption_zh": "模擬與實機的未見任務範例：左邊是一段人類示範，右邊是 CapPro 的執行過程，兩者不需時間對齊。"
+  }
+ ],
+ "project_url": "https://chenqi20020226.github.io/cappro-project/",
+ "takeaway": "本站看法：這個方法需要數千條來源任務示範與大型預訓練模型，小團隊難以直接採用；但「給對影片、給錯影片、不給影片」的對照測試值得借用。"
+}

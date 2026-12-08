@@ -1,0 +1,160 @@
+{
+ "id": "2607.01060",
+ "short": "RoboWorld",
+ "title": "RoboWorld: Fast and Reliable Neural Simulators for Generalist Robot Policy Evaluation",
+ "affil": "KAIST",
+ "date": "2026-07（v4：2026-07-15）",
+ "one_line": "以快速自回歸影片世界模型加 VLM 評分來評估策略，與 RoboArena 排行榜 Pearson 0.989",
+ "what": [
+  "以 Wan2.1-T2V-1.3B 影片模型為起點，改成逐格因果注意力並加入動作條件。",
+  "在 DROID 資料上先用 Diffusion Forcing 訓練，再用 Step Forcing 減少長時程誤差累積。",
+  "從真實 RoboArena 回合的第一個畫格開始，讓策略在世界模型中閉環執行 30 秒。",
+  "GPT-4o 依 0 到 5 分的任務進度量表評分，腕部視角只用來辨識世界模型錯誤。",
+  "彙整各策略分數，與真實 RoboArena 排行榜計算相關係數。"
+ ],
+ "setup": {
+  "robot": "DROID 平台（文中未寫手臂型號）",
+  "effector": "其他：夾爪，類型未說明",
+  "sensors": "2 台固定外部相機與 1 台腕部相機",
+  "human_capture": "無",
+  "tasks": "RoboArena 評估回合（文中未列任務清單）；BAIR 推物資料作為診斷實驗",
+  "sim": "無（以影片世界模型取代）"
+ },
+ "data": {
+  "human": "無",
+  "robot": "DROID 資料集（文中未寫規模）；評估時只用 RoboArena 起始畫面",
+  "sim": "無；共生成 4,186 支 rollout 影片",
+  "model": "由 Wan2.1-T2V-1.3B 初始化，訓練 160k 加 40k 步，batch 8",
+  "compute": "評估 8 個策略約 100 H100 GPU 小時；訓練硬體未說明",
+  "inference": "世界模型 4 步去噪，15.31 FPS"
+ },
+ "pipeline": [
+  {
+   "label": "起始畫面",
+   "sub": "RoboArena 第一個畫格"
+  },
+  {
+   "label": "策略輸出",
+   "sub": "轉為末端位姿"
+  },
+  {
+   "label": "世界模型",
+   "sub": "Step Forcing 4 步"
+  },
+  {
+   "label": "閉環執行",
+   "sub": "每回合 30 秒"
+  },
+  {
+   "label": "VLM 評分",
+   "sub": "GPT-4o 0–5 分"
+  },
+  {
+   "label": "排名比對",
+   "sub": "對照 RoboArena"
+  }
+ ],
+ "results": [
+  {
+   "claim": "8 個策略的世界模型評分對真實 RoboArena 排行榜：Pearson 0.989、Spearman 0.970",
+   "line": "L191",
+   "quote": "achieving Pearson r=0.989 and Spearman \\rho=0.970 (Figure 5a)."
+  },
+  {
+   "claim": "把 0 到 5 分的進度量表換成二元成功判定，Spearman 由 0.970 降到 0.922",
+   "line": "L207",
+   "quote": "The task-progress rubric achieves \\rho=0.970 , while binary success rate reduces this to \\rho=0.922 ."
+  },
+  {
+   "claim": "讓腕部視角也參與成功判定，Spearman 降到 0.862，比二元判定更差",
+   "line": "L641",
+   "quote": "w/ wrist-view success judgments | 0.862"
+  },
+  {
+   "claim": "改用 Gemini-2.5-Flash 當評審，Pearson 為 0.944（GPT-4o 為 0.989）",
+   "line": "L648",
+   "quote": "r{=}0.944 , p{<}0.001 for Gemini-2.5-Flash"
+  },
+  {
+   "claim": "在世界模型中重現 8 個策略的 RoboArena 評估約需 100 H100 GPU 小時",
+   "line": "L191",
+   "quote": "takes only 100 H100 GPU hours"
+  },
+  {
+   "claim": "約 100 支 rollout 的人工比對中，VLM 平均分數比人類高約一分，偏寬鬆",
+   "line": "L800",
+   "quote": "the average VLM score was about one point higher than the corresponding human score"
+  },
+  {
+   "claim": "作者在限制中寫到，長時間操作要維持物件一致，通常需要大量訓練資料",
+   "line": "L225",
+   "quote": "Achieving this typically necessitates substantial training data that capture rich embodied interactions with objects."
+  },
+  {
+   "claim": "策略完全在世界模型裡受評，看到的都是生成的畫面",
+   "line": "L762",
+   "quote": "the policy never interacts with a real robot, and all observations it receives are generated frames"
+  }
+ ],
+ "bars": {
+  "title": "評分方式消融：與 RoboArena 排名的 Spearman",
+  "unit": "其他",
+  "source": "Table 7, L640–642",
+  "items": [
+   {
+    "label": "完整進度評分",
+    "value": 0.97,
+    "hl": true
+   },
+   {
+    "label": "腕部參與判定",
+    "value": 0.862,
+    "hl": false
+   },
+   {
+    "label": "二元成功率",
+    "value": 0.922,
+    "hl": false
+   }
+  ]
+ },
+ "baseline": {
+  "has": false,
+  "note": "這是評估方法論文，沒有訓練資料量比較；影片品質與 Ctrl-World 等比較，未與物理模擬評估比較。"
+ },
+ "limits": [
+  {
+   "text": "長時程操作需在持續接觸下維持物件一致，通常需要大量涵蓋物件互動的訓練資料",
+   "line": "L225",
+   "who": "作者"
+  },
+  {
+   "text": "機器人接觸物件後，物件可能崩解或變形；接觸豐富的物件動態仍是主要限制",
+   "line": "L793",
+   "who": "作者"
+  },
+  {
+   "text": "相關係數只根據 8 個策略的平均分數，且訓練與測試同屬 DROID 平台，未測其他機器人",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "論文沒有列出任務清單；本站在全文裡沒有找到可變形物、顆粒或工具使用的結果",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "有專案網站；程式碼與權重未說明",
+ "figures": [
+  {
+   "fig": "Figure 1",
+   "caption_zh": "整體架構：策略在影片世界模型中閉環執行，再由依任務進度評分的 VLM 打分，得到與實機評估對照的排名。"
+  },
+  {
+   "fig": "Figure 5",
+   "caption_zh": "世界模型分數與 RoboArena 排行榜的相關、評估次數對相關的影響，以及同一策略在世界模型與實機中成功或選錯物件的對照。"
+  }
+ ],
+ "project_url": "https://byeongguks.github.io/RoboWorld/",
+ "takeaway": "本站看法：這類方法依賴同型機器人的大型資料集，單一工作站的小團隊難以直接套用；可先借用 0 到 5 分進度量表與只用固定視角判定成功來評分實機影片。"
+}

@@ -1,0 +1,156 @@
+{
+ "id": "2611.13610",
+ "short": "第一人稱影片綜述",
+ "title": "From Egocentric Human Video to Robot Manipulation in the Era of Embodied Intelligence",
+ "affil": "香港理工大學電機及電子工程學系；NVIDIA Cosmos Lab",
+ "date": "2026-11（v1：2026-11-10）；綜述，會議未說明",
+ "one_line": "把用第一人稱人類影片學機器人操作的研究分成四種學習範式，並整理資料集與五個開放挑戰。",
+ "what": [
+  "定義 Ego2Robot learning：從第一人稱人類影片（EHV）學習或調整機器人操作策略。",
+  "依人類影片提供的內容分成四種範式：顯式形體轉換、顯式動作與任務監督、影片表徵預訓練、潛在動作與動力學建模。",
+  "對每種範式整理：從影片擷取什麼、策略如何使用、還需要哪些機器人資料，或其他把影片對應到機器人的資訊。",
+  "比較人類影片、機器人示範、合成與模擬三類資料集的規模、視角與標註。",
+  "提出五個開放挑戰：代理協調、情境內適應、物理可行性、受控評估、預測與閉迴路控制。"
+ ],
+ "setup": {
+  "robot": "無（綜述，未做實驗）",
+  "effector": "其他：綜述，未限定末端執行器",
+  "sensors": "無（綜述）",
+  "human_capture": "綜述範圍：人身上配戴的攝影機錄製的第一人稱影片",
+  "tasks": "綜述範圍：從人類影片學習的機器人操作，涵蓋訓練與部署兩種用法",
+  "sim": "無"
+ },
+ "data": {
+  "human": "無自有資料；整理的資料集如 Ego4D 3,700 小時",
+  "robot": "無自有資料；整理的資料集如 DROID 76K 條成功軌跡",
+  "sim": "無",
+  "model": "無（綜述）",
+  "compute": "未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "第一人稱影片",
+   "sub": "EHV 資料集"
+  },
+  {
+   "label": "擷取資訊",
+   "sub": "四種學習範式"
+  },
+  {
+   "label": "對應到機器人",
+   "sub": "機器人示範或場景資料"
+  },
+  {
+   "label": "策略學習",
+   "sub": "訓練時或部署時使用"
+  },
+  {
+   "label": "實機驗證",
+   "sub": "真實機器人執行"
+  }
+ ],
+ "results": [
+  {
+   "claim": "作者把此領域分成四種學習範式，依從人類影片取得的內容區分。",
+   "line": "L24",
+   "quote": "organized into four learning paradigms: explicit embodiment transfer, explicit action and task supervision, egocentric video representation pretraining"
+  },
+  {
+   "claim": "作者列出五個未來方向，其中包括物理可行性與受控評估。",
+   "line": "L536",
+   "quote": "we discuss five future directions: agent coordination, in-context adaptation, physical feasibility, controlled evaluation, and predictive control."
+  },
+  {
+   "claim": "EgoClip 有 380 萬組影片片段與文字配對，但相關方法只在影片理解上評估，未在機器人控制上評估。",
+   "line": "L296",
+   "quote": "the EgoClip dataset, comprising 3.8 million clip-text pairs from Ego4D"
+  },
+  {
+   "claim": "人類影片資料集中 Ego4D 規模最大，為 3,700 小時；EPIC-KITCHENS 為 100 小時。",
+   "line": "L410",
+   "quote": "3,700 | - | Ego | | Daily activities"
+  },
+  {
+   "claim": "機器人資料集規模舉例：DROID 有 76K 條成功與 16K 條失敗軌跡。",
+   "line": "L455",
+   "quote": "| DROID [73] | Single-arm | 76K successful + 16K failed traj."
+  },
+  {
+   "claim": "修補可能改動被操作的物體或接觸區域；算繪出來的影像可能和部署時看到的不同",
+   "line": "L143",
+   "quote": "Inpainting can alter manipulated objects or contact regions"
+  }
+ ],
+ "bars": {
+  "title": "Table 2 部分第一人稱影片資料集規模",
+  "unit": "小時",
+  "source": "Table 2, L410–L428",
+  "items": [
+   {
+    "label": "Ego4D",
+    "value": 3700,
+    "hl": false
+   },
+   {
+    "label": "Open-AoE",
+    "value": 2000,
+    "hl": false
+   },
+   {
+    "label": "EgoVerse",
+    "value": 1300,
+    "hl": false
+   },
+   {
+    "label": "EgoDex",
+    "value": 829,
+    "hl": false
+   },
+   {
+    "label": "EPIC-KITCHENS",
+    "value": 100,
+    "hl": false
+   }
+  ]
+ },
+ "baseline": {
+  "has": false,
+  "note": "綜述本身沒有實驗。作者建議衡量人類影片能否減少達到同一成功率所需的機器人示範（L566）。"
+ },
+ "limits": [
+  {
+   "text": "修補或算繪產生的機器人影像可能改變被操作物體或接觸區域，也可能與部署時看到的影像不同。",
+   "line": "L143",
+   "who": "作者"
+  },
+  {
+   "text": "部署時權重固定，不代表整個系統不需要訓練或機器人經驗。",
+   "line": "L549",
+   "who": "作者"
+  },
+  {
+   "text": "資料集規模依各來源的計算方式，多視角總時數不能當作第一人稱時長直接比較。",
+   "line": "L401",
+   "who": "作者"
+  },
+  {
+   "text": "綜述沒有跨方法的量化比較，也沒有給出仍需多少機器人資料的數字。",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "僅提供專案頁面；綜述本身沒有程式碼或資料",
+ "figures": [
+  {
+   "fig": "Figure 1",
+   "caption_zh": "四種學習範式的分類圖，各列出代表方法，並標出支援它們的人類影片、機器人示範與合成資料。"
+  },
+  {
+   "fig": "Figure 4",
+   "caption_zh": "把人類影片轉成機器人影像的兩條路線：在原畫面中以算繪的機器人取代人手，或重建場景後從機器人視角重新算繪。"
+  }
+ ],
+ "project_url": "https://mikewu597.github.io/Ego2Robot_Learning/",
+ "takeaway": "本站看法：只有一台夾爪與數十筆示範的小團隊，若加入人類示範，最好照本文 4.4 節的建議，在同一模型上比較加與不加人類資料的成功率，再決定是否擴大投入。"
+}

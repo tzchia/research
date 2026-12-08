@@ -1,0 +1,170 @@
+{
+ "id": "2608.02580",
+ "short": "Ego2Robot",
+ "title": "Ego2Robot: Scalable Robot Data Synthesis from Egocentric Human Data",
+ "affil": "Renmin University of China、Qwen Team（Alibaba）、ShanghaiTech University、BIGAI",
+ "date": "2026-08（v1：2026-08-03）",
+ "one_line": "把約 1,940 小時第一人稱影片轉成 15 種手臂、共 18,561 小時的機器人訓練資料，用於 VLA 預訓練",
+ "what": [
+  "從第一人稱影片取得手部 21 個關鍵點，換算成平行夾爪的位姿與開合寬度，並做時間平滑。",
+  "為每種手臂搜尋可讓軌跡 IK 可行的基座位置，再在 MuJoCo 逐格解 IK。",
+  "用 SAM 3 切出人的手臂、ProPainter 補背景，再依深度把算繪的機器人合成進畫面。",
+  "以 IK 失敗與碰撞檢查、統計離群值、VLM 一致性檢查三層過濾資料。",
+  "把合成資料與約 6,565 小時機器人資料混合預訓練 4B VLA，再在模擬與真機上微調評估。"
+ ],
+ "setup": {
+  "robot": "ARX ACone 雙臂（真機）；資料算繪 15 種手臂",
+  "effector": "平行夾爪",
+  "sensors": "頭部 RGB 加兩支手腕 RGB 相機，15 Hz 控制",
+  "human_capture": "EgoDex 等既有資料集；真機實驗另錄第一人稱遊玩影片",
+  "tasks": "真機 5 項：水果放籃、抽屜放積木、摺毛巾、掃垃圾、插螺絲；模擬 RoboTwin2.0 50 項與 EBench 7 項",
+  "sim": "RoboTwin2.0、EBench（Isaac Sim）、MuJoCo"
+ },
+ "data": {
+  "human": "約 1,940 小時，轉成 18,561 小時合成資料",
+  "robot": "預訓練約 6,565 小時；真機每任務 20 條遙操作示範",
+  "sim": "InternData 約 3,650 小時（計入上述機器人資料）",
+  "model": "Qwen3.5-4B 視覺語言骨幹加 DiT flow matching 動作頭",
+  "compute": "8 張 A100，預訓練 200K 步、微調 50K 步；時間未說明",
+  "inference": "4 步 Euler 積分，15 Hz 控制"
+ },
+ "pipeline": [
+  {
+   "label": "手部姿態",
+   "sub": "既有標註或 WiLoR"
+  },
+  {
+   "label": "動作對齊",
+   "sub": "手轉夾爪加 IK"
+  },
+  {
+   "label": "移除手臂",
+   "sub": "SAM 3+ProPainter"
+  },
+  {
+   "label": "合成機器人",
+   "sub": "MuJoCo 深度合成"
+  },
+  {
+   "label": "品質過濾",
+   "sub": "三層過濾含 VLM"
+  },
+  {
+   "label": "VLA 預訓練",
+   "sub": "Qwen3.5-4B 加 DiT"
+  }
+ ],
+ "results": [
+  {
+   "claim": "約 1,940 小時第一人稱影片，經 15 種手臂算繪後得到 18,561 小時機器人訓練資料",
+   "line": "L45",
+   "quote": "processes approximately 1,940 hours of egocentric video from four diverse sources across 15 robot morphologies, producing 18,561 hours of effective robot training data"
+  },
+  {
+   "claim": "1:1 混合預訓練在 RoboTwin Randomized 達 53.5%，只比純機器人預訓練高 2.6 點；Clean 為 68.1%",
+   "line": "L191",
+   "quote": "reaching 53.5% on RoboTwin Randomized (+2.6 over robot-only) while maintaining 68.1% on Clean"
+  },
+  {
+   "claim": "在相機位置較高的 EBench，3:1 混合得 51.7，比純機器人預訓練高 12.1",
+   "line": "L201",
+   "quote": "The 3:1 ratio achieves the best EBench score (51.7, +12.1 over robot-only)"
+  },
+  {
+   "claim": "只用人類資料預訓練時，未處理的影片為 28.1%，經本流程處理後為 31.7%",
+   "line": "L209",
+   "quote": "Raw ego co-training achieves only 28.1% on RoboTwin Randomized. Processing through our pipeline (Ego2R with a single morphology) improves this to 31.7%"
+  },
+  {
+   "claim": "真機上加入轉換後的遊玩影片，增益最大的兩項為放積木 +14 與插螺絲 +13（對照純機器人預訓練）",
+   "line": "L223",
+   "quote": "with the largest gains on Put Blocks (+14 over Robot-only) and Insert Screw (+13)"
+  },
+  {
+   "claim": "零樣本換到 Franka 手臂時成功率仍低於 7%",
+   "line": "L197",
+   "quote": "Franka remains below 7%, reflecting its large kinematic gap from the training embodiment."
+  },
+  {
+   "claim": "模擬評測 EBench 的 7 個任務裡有一項收集咖啡豆，論文沒有單獨分析",
+   "line": "L544",
+   "quote": "EBench [19] provides 7 table-top tasks in Isaac Sim: collect coffee beans"
+  },
+  {
+   "claim": "轉換資料與機器人資料 3:1 混合時，Randomized 是 49.2，比純機器人低 1.7",
+   "line": "L177",
+   "quote": "| Ego2R+Robot (3:1) | 64.1 +1.9 | 49.2 –1.7 |"
+  },
+  {
+   "claim": "手部姿態來自資料集既有的標註，或用 WiLoR 從影片估計",
+   "line": "L79",
+   "quote": "Path A accepts ego datasets with existing hand pose annotations, while Path B processes unannotated videos by first estimating hand poses via WiLoR"
+  }
+ ],
+ "bars": {
+  "title": "RoboTwin Randomized 成功率：預訓練資料配比",
+  "unit": "%",
+  "source": "Table 1, L175–178",
+  "items": [
+   {
+    "label": "純機器人",
+    "value": 50.9,
+    "hl": false
+   },
+   {
+    "label": "Ego2R 1:3",
+    "value": 51.0,
+    "hl": true
+   },
+   {
+    "label": "Ego2R 3:1",
+    "value": 49.2,
+    "hl": true
+   },
+   {
+    "label": "Ego2R 1:1",
+    "value": 53.5,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有純機器人資料預訓練對照（RoboTwin Randomized 50.9%）；沒有增加等量遙操作資料的對照"
+ },
+ "limits": [
+  {
+   "text": "手部只重定向到平行夾爪，捨棄手指的細部動作",
+   "line": "L227",
+   "who": "作者"
+  },
+  {
+   "text": "影像依賴補背景與深度合成，在嚴重遮擋或複雜光線下可能出現瑕疵",
+   "line": "L227",
+   "who": "作者"
+  },
+  {
+   "text": "作者寫評估限於 RoboTwin2.0 的任務範圍（同篇另有 EBench 與真機實驗）",
+   "line": "L228",
+   "who": "作者"
+  },
+  {
+   "text": "真機合成資料是加在同樣 20 條遙操作示範之上，沒有增加等量遙操作的對照，真機絕對數值只出現在圖中",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "僅提供專案頁面；程式碼、權重、資料未說明",
+ "figures": [
+  {
+   "fig": "Figure 1",
+   "caption_zh": "整體流程：第一人稱影片經動作對齊、影像對齊與品質過濾，轉成 15 種手臂的機器人訓練資料。"
+  },
+  {
+   "fig": "Figure 4",
+   "caption_zh": "ARX ACone 真機五項任務：純機器人預訓練、混合預訓練、再加入轉換後遊玩影片三種設定的成功率比較。"
+  }
+ ],
+ "project_url": "https://www-ye.github.io/ego2robot_blog/",
+ "takeaway": "本站看法：只有平行夾爪與數十條示範的小團隊，可借用其中的機器人隨機換色、深度遮擋與 VLM 過濾等合成細節；大規模預訓練需要多張 A100，未必划算。"
+}

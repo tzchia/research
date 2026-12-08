@@ -1,0 +1,176 @@
+{
+ "id": "2605.00416",
+ "short": "LWD",
+ "title": "Learning while Deploying: Fleet-Scale Reinforcement Learning for Generalist Robot Policies",
+ "affil": "Shanghai Innovation Institute、AGIBOT Finch、Columbia University",
+ "date": "2026-05（v4：2026-09-16）",
+ "one_line": "以16台雙臂機器人機隊做離線到線上強化學習，持續後訓練π0.5；8項任務平均分數0.95，HG-DAgger為0.85。",
+ "what": [
+  "先以336.6小時人類示範對π0.5做監督式微調，作為參考策略。",
+  "用示範、歷史策略軌跡與人類探索失敗的play資料共652.5小時，以成功與否的稀疏獎勵做離線強化學習。",
+  "價值學習用分散式價值模型DIVL並取分位數當TD目標；策略更新用QAM，把critic梯度轉成flow策略的回歸目標。",
+  "部署到16台機器人自主執行，需要時由人類介入；軌跡回傳中央learner，每50步把新策略推回機隊。",
+  "單一通用策略同時處理4項商店上架任務與4項3到5分鐘的長時序任務。"
+ ],
+ "setup": {
+  "robot": "16台Agibot G1雙臂機器人，每臂7自由度",
+  "effector": "平行夾爪",
+  "sensors": "每台3個RGB相機（頭部1、腕部2）；關節位置控制30 Hz",
+  "human_capture": "無",
+  "tasks": "商店上架4項（貨架、錯放修正、冷凍櫃、開放冷藏櫃）；長時序4項：功夫茶、果汁、調酒、鞋盒打包",
+  "sim": "無"
+ },
+ "data": {
+  "human": "無",
+  "robot": "離線652.5小時（示範336.6小時）；線上每種方法約60小時",
+  "sim": "無",
+  "model": "策略π0.5（Gemma-2B＋300M action expert）；critic用Gemma3-270M",
+  "compute": "多主機JAX訓練；加速器型號與訓練時間未說明",
+  "inference": "30 Hz，action chunk長度30"
+ },
+ "pipeline": [
+  {
+   "label": "監督式微調",
+   "sub": "π0.5＋336.6小時示範"
+  },
+  {
+   "label": "離線強化學習",
+   "sub": "652.5小時混合資料"
+  },
+  {
+   "label": "機隊部署",
+   "sub": "16台自主執行＋介入"
+  },
+  {
+   "label": "中央更新",
+   "sub": "DIVL＋QAM"
+  },
+  {
+   "label": "推回策略",
+   "sub": "每50步同步一次"
+  }
+ ],
+ "results": [
+  {
+   "claim": "8項任務平均分數0.95，高於RECAP與HG-DAgger的0.85、SFT的0.76",
+   "line": "L441",
+   "quote": "LWD (Online) achieves an average score of 0.95 , outperforming all baselines across the evaluated tasks"
+  },
+  {
+   "claim": "長時序任務平均分數0.91，SFT為0.68、RECAP為0.77、HG-DAgger為0.73",
+   "line": "L454",
+   "quote": "LWD (Online) reaches an average long-horizon step-wise score of 0.91 , outperforming SFT ( 0.68 ), RECAP ( 0.77 ), HG-DAgger ( 0.73 )"
+  },
+  {
+   "claim": "長時序任務平均週期時間比SFT參考策略少23.75秒",
+   "line": "L463",
+   "quote": "LWD reduces mean cycle time by 23.75 seconds compared with reference policy."
+  },
+  {
+   "claim": "以DIVL取代純量expectile回歸，長時序分數離線相對提升9.7%、線上16.7%",
+   "line": "L483",
+   "quote": "with larger gains on long-horizon tasks ( 9.7\\% in the offline stage and 16.7\\% in the online stage)"
+  },
+  {
+   "claim": "離線資料約三分之一是失敗資料，行為複製基線無法使用，LWD可以拿來學",
+   "line": "L759",
+   "quote": "roughly one-third of the buffer is failure data, which the behavior-cloning baselines cannot use"
+  },
+  {
+   "claim": "每種方法的線上預算是4小時實際時間，約等於機隊收集60小時資料",
+   "line": "L428",
+   "quote": "each method is allocated a 4-hour wall-clock budget, corresponding to approximately 60"
+  },
+  {
+   "claim": "離線資料分三類：專家示範、過去策略的執行紀錄、人刻意探索失敗情境的 play 資料",
+   "line": "L726",
+   "quote": "play data in which a human operator explores failure modes and edge cases"
+  },
+  {
+   "claim": "全部任務合計 652.5 小時：示範 336.6、成功執行 88.8、失敗執行 39.2、play 187.9",
+   "line": "L742",
+   "quote": "| All Tasks | 336.6 | 88.8 | 39.2 | 187.9 | 652.5 |"
+  },
+  {
+   "claim": "只做離線強化學習、還沒上線時，平均分數已有 0.88",
+   "line": "L451",
+   "quote": "| LWD (Offline, Ours) | 1.00 | 1.00 | 0.92 | 0.95 | 0.72 | 0.74 | 0.83 | 0.86 | 0.88 |"
+  },
+  {
+   "claim": "只模仿（SFT）的平均分數 0.76，長任務 0.64 到 0.70",
+   "line": "L448",
+   "quote": "| SFT [34] | 0.70 | 0.88 | 0.83 | 0.95 | 0.64 | 0.66 | 0.70 | 0.70 | 0.76 |"
+  }
+ ],
+ "bars": {
+  "title": "8項任務平均分數（Table I）",
+  "unit": "分",
+  "source": "Table I, L448–L452",
+  "items": [
+   {
+    "label": "SFT",
+    "value": 0.76,
+    "hl": false
+   },
+   {
+    "label": "RECAP",
+    "value": 0.85,
+    "hl": false
+   },
+   {
+    "label": "HG-DAgger",
+    "value": 0.85,
+    "hl": false
+   },
+   {
+    "label": "LWD 離線",
+    "value": 0.88,
+    "hl": true
+   },
+   {
+    "label": "LWD 線上",
+    "value": 0.95,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "HG-DAgger用約60機器人小時線上資料（與LWD同預算），平均0.85，LWD為0.95；所有方法都只用機器人資料。"
+ },
+ "limits": [
+  {
+   "text": "線上學習採用簡單的即時更新排程，對更大規模或長期持續改進未必最佳。",
+   "line": "L507",
+   "who": "作者"
+  },
+  {
+   "text": "長時序任務只用一句簡短語言指令；策略學習沒有明確處理執行安全。",
+   "line": "L508",
+   "who": "作者"
+  },
+  {
+   "text": "長時序分數由人工依評分表給分，含0.5的部分分數，不是純成功率；每項任務評估次數未說明。",
+   "line": "L418",
+   "who": "本站"
+  },
+  {
+   "text": "沒有單台機器人或機隊規模的消融，小規模設定下的效果未測試。",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "僅有專案頁面；程式碼、權重、資料皆未說明",
+ "figures": [
+  {
+   "fig": "Fig. 2",
+   "caption_zh": "左半是兩階段流程：先在離線資料上做強化學習，再由機隊持續收集線上資料混合更新；右半是策略、critic與分散式價值模型的架構。"
+  },
+  {
+   "fig": "Fig. 5",
+   "caption_zh": "LWD與SFT參考策略在各任務的分數及長時序任務週期時間比較，完整數字見Table I。"
+  }
+ ],
+ "project_url": "https://learning-while-deploying.github.io/",
+ "takeaway": "本站看法：只有一個工作站、數十條示範的小團隊無法複製機隊規模，但可以先把每次評估執行連同成功或失敗標記都存下來，這些失敗資料日後可供強化學習使用。"
+}

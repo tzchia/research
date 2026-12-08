@@ -1,0 +1,60 @@
+{
+  "id": "gottascoop",
+  "short": "Gotta Scoop 'Em All",
+  "title": "Gotta Scoop 'Em All: Sim-and-Real Co-Training of Graph-based Neural Dynamics for Long-Horizon Scooping",
+  "affil": "UIUC；Harvard；Columbia；UT Austin；UIC",
+  "date": "文中未載明日期與發表場合",
+  "one_line": "以模擬加少量實機資料共同訓練圖神經網路動態模型，配合 MCTS 在 18 步內清空容器中的堅果",
+  "what": [
+    "以 4 台校正過的 RGB-D 相機合成點雲，降採樣到最多 125 點，標記容器、顆粒與湯匙",
+    "以圖神經網路學習每個動作後點雲如何變化",
+    "用 Isaac Gym 大量模擬資料（MSE 損失）加少量實機資料（EMD 損失）共同訓練，權重 0.98",
+    "以 MCTS 在 4 種參數化動作（兩種推掃、角落舀、側邊舀）中規劃，每步後重新觀測與規劃"
+  ],
+  "setup": {
+    "robot": "實機手臂型號未說明；模擬中為 7 自由度手臂",
+    "effector": "其他：湯匙",
+    "sensors": "4 台校正過的 RGB-D 相機（型號未說明）",
+    "human_capture": "無",
+    "tasks": "把容器內堅果全部移到另一容器：杏仁、開心果訓練，花生、腰果零樣本；3 種容器",
+    "sim": "Isaac Gym PhysX（以球體代表顆粒）"
+  },
+  "data": {
+    "human": "無",
+    "robot": "50 筆隨機動作的實機轉移資料；新容器各再加 10 筆",
+    "sim": "2500 筆，隨機化摩擦、半徑、數量、初始位置與容器尺寸",
+    "model": "圖神經網路（MLP 編碼器與訊息傳遞），參數量未說明",
+    "compute": "未說明",
+    "inference": "未說明"
+  },
+  "pipeline": [
+    {"label": "多相機觀測", "sub": "4 台 RGB-D 合成點雲"},
+    {"label": "點雲處理", "sub": "ICP、降採樣至 125 點"},
+    {"label": "動態模型", "sub": "GNN 模擬＋實機共訓"},
+    {"label": "規劃", "sub": "MCTS＋4 種動作"},
+    {"label": "實機執行", "sub": "每步後重新規劃"}
+  ],
+  "results": [
+    {"claim": "共同訓練使用 2500 筆模擬與 50 筆實機資料", "line": "L362", "quote": "We use 2500 samples from simulation and 50 samples from the real-world data for training"},
+    {"claim": "18 步預算內把容器舀完（原文稱 100% success rate）；在最後狀態的舀出量上，杏仁任務比啟發式、只用實機、只用模擬分別多 29.7、26.5、13.8 個百分點。試驗次數文中未說明", "line": "L415", "quote": "Our method achieves 100% success rate within 18 action steps, outperforming baselines by 29.7%, 26.5%, and 13.8% (heuristic, real-only, sim-only)"},
+    {"claim": "開心果任務比上述三個基線分別高 25.3%、18.9%、7.5%", "line": "L416", "quote": "and by 25.3%, 18.9%, and 7.5% for pistachio scooping at the final state"},
+    {"claim": "開心果任務平均 14.7 步完成，三個基線都無法完成", "line": "L483", "quote": "an average number of actions of 14.7 on the Pistachio task, which none of the other baselines could finish"},
+    {"claim": "未見過的花生與腰果不微調即 100% 完成，分別用 13 與 11 步", "line": "L500", "quote": "successful scooping with a 100% completion rate, requiring only 13 and 11 action steps, respectively"},
+    {"claim": "新容器只各加 10 筆實機資料，開心果 18 步、杏仁 9 步完成", "line": "L484", "quote": "augmented with only 10 data points each from novel Container 2 and Container 3"}
+  ],
+  "bars": null,
+  "baseline": {
+    "has": true,
+    "note": "有只用實機資料的基線：最後狀態的舀出量，杏仁低 26.5 個百分點、開心果低 18.9 個百分點；增加實機樣本後預測誤差很快停滯（只在杏仁、一種容器、一種動作的設定下量過，數值僅見於圖）"
+  },
+  "limits": [
+    {"text": "模擬與實機在顆粒物上有明顯落差；只用模擬的模型會一致高估動作效果", "line": "L360", "who": "作者"},
+    {"text": "系統需要高品質的動作基元，在開放環境中有時不可行或不夠彈性", "line": "L505", "who": "作者"},
+    {"text": "沒有測試玉米、米這類很小的顆粒", "line": "L507", "who": "作者"},
+    {"text": "文中未說明每個條件的試驗次數與變異；模擬除隨機化外未針對實機材料校正", "line": "", "who": "本站"}
+  ],
+  "released": "只有專案網站；程式碼、權重與資料未說明",
+  "figures": [],
+  "project_url": "https://scoopthemall.github.io/",
+  "takeaway": "本站看法：模擬無法準確重現顆粒物時，不必先追求模擬精度，可用隨機化模擬加數十筆實機資料共同訓練；但本文未測試米粒大小的材料。"
+}

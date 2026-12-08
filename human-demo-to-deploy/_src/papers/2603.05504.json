@@ -1,0 +1,165 @@
+{
+ "id": "2603.05504",
+ "short": "RoboPocket",
+ "title": "RoboPocket: Improve Robot Policies Instantly with Your Phone",
+ "affil": "上海交通大學、Noematrix Ltd.、上海創智學院（Shanghai Innovation Institute）",
+ "date": "2026-03（v3：2026-10-19）",
+ "one_line": "手機加手持夾爪以 AR 預覽策略軌跡並當場收集修正，資料效率最高為純離線擴增的 2 倍",
+ "what": [
+  "手持夾爪仿照 Robotiq 2F-85 外形，裝上 iPhone、魚眼鏡頭與夾爪寬度編碼器",
+  "收集時手機即時檢查 SLAM 追蹤品質與 IK 可行性，有問題就提醒使用者",
+  "GPU 伺服器執行目前策略，把預測的末端軌跡用 AR 疊在手機畫面上，由使用者判斷是否要修正",
+  "修正軌跡錄完即上傳，訓練伺服器用新舊資料各半持續微調，每 100 步同步一次權重",
+  "收集修正時不需要機器人執行策略，最後在實體機器人上評估"
+ ],
+ "setup": {
+  "robot": "Flexiv Rizon 4（評估用）",
+  "effector": "平行夾爪",
+  "sensors": "iPhone 腕部相機加魚眼鏡頭、ARKit VIO、夾爪寬度編碼器",
+  "human_capture": "手持夾爪加 iPhone（iOS App）",
+  "tasks": "滑鼠擺放、積木分類、調味料傾倒、毛巾摺疊、雙臂零食裝袋",
+  "sim": "無"
+ },
+ "data": {
+  "human": "手持示範：擴展實驗 1,600 筆；各任務 100、200、300 筆",
+  "robot": "無遙操作示範；機器人 DAgger 基線收 50 筆修正",
+  "sim": "無",
+  "model": "CNN Diffusion Policy，CLIP 或 DINOv2 編碼器；參數量未說明",
+  "compute": "訓練用 RTX 3090，推論用 RTX 4090；訓練時間未說明",
+  "inference": "手機往返延遲低於 150 ms"
+ },
+ "pipeline": [
+  {
+   "label": "手持收集",
+   "sub": "iPhone 加魚眼鏡頭"
+  },
+  {
+   "label": "即時檢查",
+   "sub": "SLAM、IK 可行性"
+  },
+  {
+   "label": "AR 預覽",
+   "sub": "伺服器策略推論"
+  },
+  {
+   "label": "使用者修正",
+   "sub": "錄製修正軌跡"
+  },
+  {
+   "label": "持續微調",
+   "sub": "新舊資料各半"
+  },
+  {
+   "label": "同步權重",
+   "sub": "每 100 步"
+  }
+ ],
+ "results": [
+  {
+   "claim": "單機追蹤誤差 2.8 mm、0.4°，UMI 的 SLAM 流程為 6.1 mm、3.5°",
+   "line": "L135",
+   "quote": "single-device position and rotation errors are 2.8mm and 0.4∘, compared with 6.1mm and 3.5∘ for the UMI inertial-monocular SLAM pipeline"
+  },
+  {
+   "claim": "低紋理場景各收 50 筆，有即時檢查時異常軌跡從 30% 降到 0%",
+   "line": "L143",
+   "quote": "It reduces abnormal trajectories from 30% to 0%"
+  },
+  {
+   "claim": "四個任務中，即時策略迭代的資料效率最高為純離線擴增的 2 倍",
+   "line": "L167",
+   "quote": "achieving up to 2 \\times higher data efficiency than pure offline scaling"
+  },
+  {
+   "claim": "積木分類同樣 50 筆修正：本方法 0.91，機器人線上 DAgger 0.88",
+   "line": "L173",
+   "quote": "Instant PI attains a normalized score of 0.91, compared with 0.88 for Robot Online DAgger"
+  },
+  {
+   "claim": "每筆修正的收集時間從機器人 DAgger 的 91.5 秒降到 55.7 秒",
+   "line": "L174",
+   "quote": "collection time per corrective demonstration from 91.5s to 55.7s (39%)"
+  },
+  {
+   "claim": "同樣 48 筆修正，多場景收集在目標場景 4 得 0.81，低於單場景收集的 0.86",
+   "line": "L188",
+   "quote": "while achieving 0.81 versus 0.86 on Scene 4"
+  },
+  {
+   "claim": "追蹤誤差的量法：把裝置固定在機器人末端，和機器人運動學比對",
+   "line": "L135",
+   "quote": "We rigidly attach RoboPocket to the robot end-effector and compare tracking with robot kinematic ground truth."
+  },
+  {
+   "claim": "和機器人上的 DAgger 比較（積木分類）：都從 100 筆基礎示範出發、收 50 筆修正，每個策略實機評估 20 次",
+   "line": "L173",
+   "quote": "All three variants start from 100 base demonstrations, collect 50 corrections, and are evaluated over 20 robot trials per policy."
+  },
+  {
+   "claim": "機器人的夾爪上也裝 iPhone，由同一個 App 串流相機畫面",
+   "line": "L620",
+   "quote": "an iPhone mount is attached to the gripper, where the RoboPocket APP streams camera feeds to a workstation in real-time"
+  }
+ ],
+ "bars": {
+  "title": "積木分類：與 DAgger 比較（標準化分數）",
+  "unit": "其他",
+  "source": "Table 1, L150–152",
+  "items": [
+   {
+    "label": "機器人離線 DAgger",
+    "value": 0.8,
+    "hl": false
+   },
+   {
+    "label": "機器人線上 DAgger",
+    "value": 0.88,
+    "hl": false
+   },
+   {
+    "label": "Instant PI（本文）",
+    "value": 0.91,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有：同樣 50 筆修正改在機器人上做 DAgger 得 0.88，本方法 0.91；沒有只用遙操作資料的基線"
+ },
+ "limits": [
+  {
+   "text": "只靠運動學軌跡，無法看出由力、摩擦或柔順性造成的失敗",
+   "line": "L195",
+   "who": "作者"
+  },
+  {
+   "text": "修正來自人手動作而非機器人實際執行，狀態分布可能和部署時的策略不同",
+   "line": "L196",
+   "who": "作者"
+  },
+  {
+   "text": "未測試工具操作、顆粒狀物體或需要大量接觸的刮取類任務",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "策略只用腕部相機一個視角；2 倍效率的各任務曲線只在圖中，文字未給變異",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "專案頁 robo-pocket.github.io；程式碼、權重、資料與硬體檔未說明",
+ "figures": [
+  {
+   "fig": "Figure 3",
+   "caption_zh": "左邊是使用者在 AR 中看到策略預測後收集修正；右邊是資料節點、訓練伺服器與推論伺服器如何在數分鐘內更新策略"
+  },
+  {
+   "fig": "Figure 8",
+   "caption_zh": "四個任務上，即時策略迭代與純離線擴增、人工迭代、離線迭代的分數比較，可看出用較少資料達到相近或更高的分數"
+  }
+ ],
+ "project_url": "https://robo-pocket.github.io",
+ "takeaway": "本站看法：若人手收集與機器人共用同一支腕部相機，影像就不必合成；收集時先做 IK 與追蹤檢查，成本低，又能馬上減少廢資料。"
+}

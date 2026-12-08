@@ -1,0 +1,151 @@
+{
+ "id": "2610.40646",
+ "short": "SwapBot",
+ "title": "SwapBot: Tool-Centric Robot Manipulation via Interchangeable End-Effectors and Tactile Sensing",
+ "affil": "University of Washington",
+ "date": "2026-10（arXiv v1：2026-10-29）",
+ "one_line": "可自動更換、附觸覺感測的家用工具末端，煎豆腐全流程成功率由純 RGB 的 35% 提高到 60%",
+ "what": [
+  "以 3D 列印轉接件把刀、刷子、夾子、筷子等家用工具接到電磁快換座上，約 10 秒換一次工具",
+  "在每支工具上加裝壓阻式（Velostat）觸覺陣列，量測工具與物體的接觸",
+  "操作者手持同款工具遙操作，以 T265 追蹤工具位姿，畫面即時顯示觸覺",
+  "訓練 ResNet 工具選擇器，與每支工具各一個使用影像、觸覺與本體感測的擴散策略",
+  "依手動指定的子目標影像串接各工具策略，完成長流程任務"
+ ],
+ "setup": {
+  "robot": "Franka、UR5、Tycho；豆腐實驗使用哪一台未說明",
+  "effector": "其他：可快換的家用工具（含夾子、筷子等需驅動的工具）",
+  "sensors": "多視角 RGB（俯視與 T265 第一人稱）、工具觸覺、關節狀態，20 Hz",
+  "human_capture": "無（遙操作端以 T265 追蹤手持工具，IMU 量開合）",
+  "tasks": "煎豆腐：刷醬、用夾子移到鍋中、移回、切成兩半；拌沙拉與翻肉僅為定性展示",
+  "sim": "無"
+ },
+ "data": {
+  "human": "無",
+  "robot": "每個階段 100 筆遙操作示範；消融使用 20 到 100 筆",
+  "sim": "無",
+  "model": "U-Net 擴散策略；工具選擇器為 ResNet＋MLP；參數量未說明",
+  "compute": "未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "遙操作示範",
+   "sub": "同款工具＋T265"
+  },
+  {
+   "label": "多模態記錄",
+   "sub": "RGB、觸覺、關節"
+  },
+  {
+   "label": "工具選擇",
+   "sub": "ResNet 分類器"
+  },
+  {
+   "label": "工具策略",
+   "sub": "擴散策略＋觸覺"
+  },
+  {
+   "label": "長流程執行",
+   "sub": "電磁快換約 10 秒"
+  }
+ ],
+ "results": [
+  {
+   "claim": "煎豆腐全流程成功率：加觸覺 60%，純 RGB 35%",
+   "line": "L53",
+   "quote": "increasing task success rates by 25 absolute percentage points, from 35\\% to 60\\%"
+  },
+  {
+   "claim": "各階段 100 筆示範時加觸覺達刷醬 85%、夾取 70%、切 90%（純 RGB 0.70、0.45、0.75，L201）",
+   "line": "L193",
+   "quote": "Our full RGBs + tactile policy achieved up to 85 \\% success in brushing, 70 \\% in tong picking, and 90 \\% in knife cutting"
+  },
+  {
+   "claim": "刷醬只用 20 筆示範時，加觸覺成功率 0.40，純 RGB 為 0.00（L201）",
+   "line": "L202",
+   "quote": "| RGBs w/ Tactile (Ours) | 0.40 | 0.55 | 0.70 | 0.75 | 0.85 |"
+  },
+  {
+   "claim": "第一人稱 RGB 加觸覺表現差，100 筆示範最多 40%",
+   "line": "L190",
+   "quote": "Egocentric RGB + tactile performed poorly, reaching at most 40% success even with 100 demonstrations"
+  },
+  {
+   "claim": "工具選擇器在測試集分類準確率 96.8%",
+   "line": "L215",
+   "quote": "the high-level tool selector, which achieved 96.8 \\% classification accuracy on the test set"
+  },
+  {
+   "claim": "20 筆示範時：刷醬 0.00 對 0.40，夾取 0.10 對 0.40，切豆腐兩者都是 0.10（前者只用相機，後者加觸覺）",
+   "line": "L201",
+   "quote": "| RGBs only | 0.00 | 0.30 | 0.35 | 0.45 | 0.70 | 0.10 | 0.10 | 0.30 | 0.40 | 0.45 | 0.10 | … | RGBs w/ Tactile (Ours) | 0.40 | 0.55 | 0.70 | 0.75 | 0.85 | 0.40 | 0.40 | 0.40 | 0.45 | 0.70 | 0.10 |"
+  }
+ ],
+ "bars": {
+  "title": "煎豆腐全流程成功率（20 次）",
+  "unit": "其他：成功率（0 到 1）",
+  "source": "Table III, L210–L211",
+  "items": [
+   {
+    "label": "第一人稱RGB+觸覺",
+    "value": 0.1,
+    "hl": false
+   },
+   {
+    "label": "俯視RGB+觸覺",
+    "value": 0.2,
+    "hl": false
+   },
+   {
+    "label": "多視角RGB",
+    "value": 0.35,
+    "hl": false
+   },
+   {
+    "label": "多視角RGB+觸覺",
+    "value": 0.6,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "全部資料都是遙操作，沒有人類影片；有相同示範數量下的對照：只用相機對上加觸覺（全流程 35% 對 60%）"
+ },
+ "limits": [
+  {
+   "text": "觸覺感測器解析度低且易磨損，安裝位置憑人的直覺決定",
+   "line": "L244",
+   "who": "作者"
+  },
+  {
+   "text": "策略學習依賴預先切分的任務與手動指定的子目標影像",
+   "line": "L245",
+   "who": "作者"
+  },
+  {
+   "text": "多數失敗來自豆腐滑脫或示範未涵蓋的狀態",
+   "line": "L216",
+   "who": "作者"
+  },
+  {
+   "text": "各模態消融只有單一 seed，工作範圍僅 20 cm × 20 cm，也沒有測試顆粒狀食材",
+   "line": "L204",
+   "who": "本站"
+  }
+ ],
+ "released": "作者表示將開源系統，文中未提供連結；工具端成本約 7 到 9 美元",
+ "figures": [
+  {
+   "fig": "Fig. 4",
+   "caption_zh": "階層式策略：工具選擇器依俯視影像與子目標影像選工具，再由該工具的策略依影像、觸覺與關節狀態輸出動作。"
+  },
+  {
+   "fig": "Fig. 7",
+   "caption_zh": "不同示範數量下有無觸覺的成功率比較，可看到示範越少時觸覺帶來的差距越大。"
+  }
+ ],
+ "project_url": "https://personalrobotics.github.io/SwapBot",
+ "takeaway": "本站看法：只有數十筆示範的小團隊，可考慮在工具接觸面貼低成本壓阻觸覺片，本文顯示示範少時觸覺的幫助最大。"
+}

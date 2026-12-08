@@ -1,0 +1,145 @@
+{
+ "id": "2602.16710",
+ "short": "EgoScale",
+ "title": "EgoScale: Scaling Dexterous Manipulation with Diverse Egocentric Human Data",
+ "affil": "NVIDIA、UC Berkeley、University of Maryland",
+ "date": "2026-02（v1：2026-02-18）",
+ "one_line": "以 20,854 小時第一人稱影片預訓練 VLA，人類動作驗證損失隨資料量呈 log-linear 下降（R²=0.9983）",
+ "what": [
+  "用 SLAM 與手部姿態估計，從 20,854 小時第一人稱影片取出相對手腕運動與手部關鍵點。",
+  "以最佳化把人手關鍵點重定向到 22-DoF Sharpa 靈巧手的關節空間。",
+  "第一階段在人類資料上預訓練類似 GR00T N1 的 flow-based VLA。",
+  "第二階段用與機器人相同相機配置錄製的人類與遙操作配對資料做 mid-training。",
+  "第三階段以各任務機器人示範微調，並測試單次示範學新任務與換到其他機器人。"
+ ],
+ "setup": {
+  "robot": "Galaxea R1Pro（兩支 7-DoF 手臂）；Unitree G1",
+  "effector": "靈巧手",
+  "sensors": "頭部 OAK-D-Wide 加兩支手腕 OAK-1-Wide",
+  "human_capture": "野外第一人稱 RGB；Apple Vision Pro；Vive 追蹤器與 Manus 手套",
+  "tasks": "捲襯衫、抽牌分類、用夾子夾水果、轉開瓶蓋、針筒移液；G1：筆放入桶、盤子上架",
+  "sim": "無"
+ },
+ "data": {
+  "human": "20,854 小時；另有約 50 小時對齊用人類資料",
+  "robot": "每任務 100 條遙操作（捲襯衫 20 條）；mid-training 約 4 小時",
+  "sim": "無",
+  "model": "類似 GR00T N1：VLM 骨幹加 DiT 動作專家；參數量未說明",
+  "compute": "預訓練 256 張 GB200、100K 步；時間未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "人類影片",
+   "sub": "20,854 小時"
+  },
+  {
+   "label": "動作擷取",
+   "sub": "SLAM 加手部姿態"
+  },
+  {
+   "label": "手部重定向",
+   "sub": "22-DoF Sharpa"
+  },
+  {
+   "label": "人類預訓練",
+   "sub": "256 張 GB200"
+  },
+  {
+   "label": "對齊中期訓練",
+   "sub": "人機配對資料"
+  },
+  {
+   "label": "任務微調",
+   "sub": "各任務機器人示範"
+  }
+ ],
+ "results": [
+  {
+   "claim": "相較從零訓練，人類預訓練讓平均任務完成度提升超過 55%",
+   "line": "L177",
+   "quote": "human pretraining consistently yields substantial performance gains over training from scratch, improving average task completion by over 55%."
+  },
+  {
+   "claim": "人類動作驗證損失對資料量取對數後近乎線性，擬合 R² 為 0.9983",
+   "line": "L200",
+   "quote": "The fitted curve achieves an R^{2} of 0.9983, indicating an almost perfect linear relationship in log space."
+  },
+  {
+   "claim": "人類資料從 1k 增到 20k 小時，機器人平均任務完成度由 0.30 升到 0.71",
+   "line": "L187",
+   "quote": "Average task completion rises monotonically from 0.30 at 1k hours to 0.71 at 20k hours"
+  },
+  {
+   "claim": "1 條機器人示範加 100 條對齊人類示範，摺襯衫 0.88、轉瓶蓋 0.55",
+   "line": "L216",
+   "quote": "the Pretrain + Midtrain model achieves success rates of 0.88 on Fold Shirt and 0.55 on Unscrewing Water Bottles"
+  },
+  {
+   "claim": "在 Unitree G1 三指手上，相較無人類預訓練，成功率絕對提升超過 30%",
+   "line": "L49",
+   "quote": "human-pretrained policies also achieve over 30% absolute improvement in success rate across both evaluated tasks"
+  },
+  {
+   "claim": "每任務 100 條遙操作示範，捲襯衫只用 20 條",
+   "line": "L152",
+   "quote": "Each task is provided with 100 teleoperated robot demonstrations, except for Shirt Rolling"
+  }
+ ],
+ "bars": {
+  "title": "人類預訓練資料量與平均任務完成度",
+  "unit": "分",
+  "source": "L187",
+  "items": [
+   {
+    "label": "1k 小時",
+    "value": 0.3,
+    "hl": false
+   },
+   {
+    "label": "20k 小時",
+    "value": 0.71,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有從零訓練（只用機器人示範）的對照，完成度高出超過 55%；沒有增加等量遙操作資料的對照"
+ },
+ "limits": [
+  {
+   "text": "單次示範的失敗多為部分完成：襯衫摺不完整，或拆下瓶蓋後抓不穩",
+   "line": "L216",
+   "who": "作者"
+  },
+  {
+   "text": "作者表示不外推到量測範圍之外的資料量",
+   "line": "L203",
+   "who": "作者"
+  },
+  {
+   "text": "所有實驗都用靈巧手或三指手，沒有測試平行夾爪",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "預訓練需 256 張 GB200 與上萬小時影片；每設定只有 2 個種子各 10 次試驗",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "僅提供專案頁面；程式碼、權重、資料未說明",
+ "figures": [
+  {
+   "fig": "Figure 1",
+   "caption_zh": "兩階段架構：先在 20,854 小時人類影片上預訓練，再用少量人機對齊資料做 mid-training，最後微調到各任務。"
+  },
+  {
+   "fig": "Figure 5",
+   "caption_zh": "資料量與表現：驗證損失隨人類資料量呈 log-linear 下降，機器人任務完成度也隨之上升。"
+  }
+ ],
+ "project_url": "https://research.nvidia.com/labs/gear/egoscale/",
+ "takeaway": "本站看法：這條路需要上萬小時影片與資料中心等級算力；小團隊較可借用的是用與機器人相同的相機配置錄製人類示範，再與少量遙操作一起訓練。"
+}

@@ -1,0 +1,185 @@
+{
+ "id": "2603.07580",
+ "short": "FeasibleCap",
+ "title": "FeasibleCap: Real-Time Embodiment Constraint Guidance for In-the-Wild Robot Demonstration Collection",
+ "affil": "清華大學（Tsinghua University）",
+ "date": "2026-03-08（v1）",
+ "one_line": "手持夾爪上的 iPhone 每格檢查目標機器人 IK 與關節速度並即時警示，重播成功從 10/20 升到 16/20",
+ "what": [
+  "以 RAPID 手持夾爪為基礎裝上 iPhone，鏡頭朝外、螢幕朝向示範者",
+  "每格用 ARKit 取得末端位姿，對目標機器人 URDF 做 warm-start DLS IK",
+  "檢查可達性、關節速度比（0.8 起警告）、自碰撞與可操作度",
+  "用綠黃紅三色幽靈手臂與震動回饋，示範者當場修正動作",
+  "Raspberry Pi 把資料記錄成 MCAP，之後在機器人上重播驗證"
+ ],
+ "setup": {
+  "robot": "Realman RM75 七軸手臂；Franka Panda 僅在模擬中",
+  "effector": "平行夾爪",
+  "sensors": "iPhone 15 Pro Max（ARKit VIO 60 Hz）、選配外部相機與夾爪馬達編碼器",
+  "human_capture": "RAPID 手持夾爪加 iPhone",
+  "tasks": "夾取放置（積木放進箱子）、拋擲（把積木拋進遠處的箱子）",
+  "sim": "ManiSkill3（僅用於跨機型重播）"
+ },
+ "data": {
+  "human": "每個任務每種條件 10 筆手持示範",
+  "robot": "無遙操作資料；每筆示範在 RM75 上重播一次",
+  "sim": "Franka 模擬重播 10 筆",
+  "model": "未訓練策略",
+  "compute": "手機上每格平均約 0.3 ms，最差約 5.8 ms",
+  "inference": "未說明（未訓練策略）"
+ },
+ "pipeline": [
+  {
+   "label": "取得位姿",
+   "sub": "ARKit VIO 60 Hz"
+  },
+  {
+   "label": "IK 求解",
+   "sub": "warm-start DLS"
+  },
+  {
+   "label": "可行性檢查",
+   "sub": "速度、碰撞、可操作度"
+  },
+  {
+   "label": "即時回饋",
+   "sub": "幽靈手臂加震動"
+  },
+  {
+   "label": "記錄",
+   "sub": "Pi 存成 MCAP"
+  },
+  {
+   "label": "重播驗證",
+   "sub": "RM75，100 Hz"
+  }
+ ],
+ "results": [
+  {
+   "claim": "整體重播成功 16/20，同一裝置關閉回饋時為 10/20",
+   "line": "L303",
+   "quote": "yielding an overall rate of 16/20 compared to 10/20 without guidance"
+  },
+  {
+   "claim": "拋擲任務重播成功 6/10，無回饋時為 2/10",
+   "line": "L304",
+   "quote": "the baseline succeeds on only 2 out of 10 demonstrations, while FeasibleCap triples this to 6/10"
+  },
+  {
+   "claim": "夾取放置的不可行畫格比例，無回饋時平均 83.1%，有回饋時 14.1%",
+   "line": "L312",
+   "quote": "Without guidance, baseline trajectories exhibit a mean infeasible frame ratio of 83.1\\pm 16.9\\% across all collected trials"
+  },
+  {
+   "claim": "有回饋的拋擲仍有平均 28.7% 不可行畫格，最差一筆達 53%",
+   "line": "L317",
+   "quote": "the mean infeasible ratio is 28.7\\pm 15.6\\% (range: 14–53%)"
+  },
+  {
+   "claim": "有回饋時仍有 4 筆拋擲失敗，原因是放手瞬間的關節速度尖峰",
+   "line": "L325",
+   "quote": "Although FeasibleCap triples the tossing replay success rate from 2/10 to 6/10, four FeasibleCap tossing demonstrations still fail."
+  },
+  {
+   "claim": "以 Franka URDF 為約束收集、在 RM75 重播成功 7/10，約束相符時為 8/10",
+   "line": "L348",
+   "quote": "replay success degrades only slightly: 7/10 for the Franka constraint versus 8/10 when the constraint matches the replay robot"
+  },
+  {
+   "claim": "可行性是對著使用者在 AR 畫面裡點選放置的虛擬機器人基座計算的",
+   "line": "L170",
+   "quote": "the user taps a point in the AR scene (via the iPhone camera view) to anchor the virtual robot’s base position"
+  },
+  {
+   "claim": "重播時，軌跡改以機器人當下的末端位置為起點",
+   "line": "L239",
+   "quote": "poses are expressed relative to the first frame of the trajectory and then anchored to the robot’s current TCP"
+  },
+  {
+   "claim": "作者說求解器可處理 6 軸與 7 軸手臂（實驗只用 7 軸）",
+   "line": "L174",
+   "quote": "it handles both 6-DoF and 7-DoF arms"
+  },
+  {
+   "claim": "沒有提示時，夾取放置仍有 8/10 重播成功，拋擲 2/10，合計 10/20",
+   "line": "L299",
+   "quote": "| Baseline (no guidance) | 8/10 | 2/10 | 10/20 |"
+  },
+  {
+   "claim": "檢查全部在 iPhone 上以 60 Hz 執行，不需要外接電腦",
+   "line": "L156",
+   "quote": "runs entirely on the iPhone at 60 Hz, enabling immediate visual and haptic feedback without any external compute"
+  },
+  {
+   "claim": "每格平均約 0.3 毫秒，最差約 5.8 毫秒",
+   "line": "L221",
+   "quote": "The mean end-to-end per-frame cost is {\\sim}0.3 ms (worst case {\\sim}5.8 ms)"
+  }
+ ],
+ "bars": {
+  "title": "RM75 重播成功次數（每組共 10 筆）",
+  "unit": "其他",
+  "source": "Table II, L299–300",
+  "items": [
+   {
+    "label": "夾放：無回饋",
+    "value": 8,
+    "hl": false
+   },
+   {
+    "label": "夾放：FeasibleCap",
+    "value": 10,
+    "hl": true
+   },
+   {
+    "label": "拋擲：無回饋",
+    "value": 2,
+    "hl": false
+   },
+   {
+    "label": "拋擲：FeasibleCap",
+    "value": 6,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": false,
+  "note": "沒有：未訓練任何策略，只比較同一裝置開啟或關閉回饋時的重播成功率"
+ },
+ "limits": [
+  {
+   "text": "拋擲放手瞬間的關節速度尖峰只持續一兩格，示範者來不及依震動修正",
+   "line": "L326",
+   "who": "作者"
+  },
+  {
+   "text": "iPhone 無法同時跑 ARKit VIO 與廣角相機串流，因此沒有做策略訓練比較",
+   "line": "L356",
+   "who": "作者"
+  },
+  {
+   "text": "每組只有 10 次試驗；無回饋的夾放有 83% 不可行畫格仍重播成功 8/10，此指標與成功的關係不緊",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "只測七軸手臂，六軸手臂需要另外處理 IK 多解選擇",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "硬體設計與軟體：github.com/aod321/FeasibleCap；授權未說明",
+ "figures": [
+  {
+   "fig": "Fig. 3",
+   "caption_zh": "上半是錄製：影像與位姿送到 Raspberry Pi 記錄，同時手機跑 IK、碰撞與可行性檢查並回饋；下半是由手機觸發在機器人上重播"
+  },
+  {
+   "fig": "Fig. 4",
+   "caption_zh": "每條橫條是一筆軌跡，綠黃紅代表每格可行、警告、不可行；有回饋時紅色集中在拋擲放手的瞬間"
+  }
+ ],
+ "project_url": "",
+ "takeaway": "本站看法：把人手示範轉成機器人軌跡時，先逐格跑 IK、關節速度與奇異點檢查並存成中繼資料（論文的檢查在手機上就跑得動），就能在重播前篩掉會跳解或超速的示範。"
+}

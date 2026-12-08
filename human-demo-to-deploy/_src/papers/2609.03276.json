@@ -1,0 +1,175 @@
+{
+ "id": "2609.03276",
+ "short": "R2S-Eval",
+ "title": "R2S-Eval: Robot Evaluation with Real-to-Sim Calibration via Vision-Language Models",
+ "affil": "Sharpa、南京大學、同濟大學、清華大學",
+ "date": "2026-09（v1：2026-09-03）",
+ "one_line": "在校準過的模擬中執行策略，再以 VLM 成對比較影片排名，與實機成功率 Pearson 0.978",
+ "what": [
+  "依真實工作站校準 Isaac Sim：機器人、相機、3D 掃描物件與初始位姿。",
+  "把實機遙操作軌跡放到模擬中重播，失敗時微調物件位姿重試，得到模擬訓練資料。",
+  "每個 VLA 分別用實機資料與模擬資料各訓練一份，模擬那份在模擬中閉環執行並錄影。",
+  "VLM 先逐支描述影片，再從同任務、同初始條件的兩支影片中選出表現較好者。",
+  "以 Bradley–Terry 模型把勝負彙整為策略排名，並與實機成功率比對。"
+ ],
+ "setup": {
+  "robot": "SharpaNorth 雙臂人形平台，兩支 7 自由度手臂，63 個主動自由度",
+  "effector": "靈巧手",
+  "sensors": "頭部 2 台 RGB 相機、腕部 2 台魚眼相機，30 Hz",
+  "human_capture": "無（以外骨骼、手套與 VR 頭盔遙操作）",
+  "tasks": "7 項桌面剛體任務：杯子蓋球、放球入盒、放球入杯、杯子放盤、疊積木、從盒中取積木、扶正杯子",
+  "sim": "NVIDIA Isaac Sim / Isaac Lab-Arena"
+ },
+ "data": {
+  "human": "無",
+  "robot": "實機遙操作 3,525 條軌跡，每任務約 500 條",
+  "sim": "3,445 條模擬重播軌跡，重播成功率 97.8%",
+  "model": "6 種 VLA（含 7B 的 OpenVLA）；VLM 評審 4B 至 32B",
+  "compute": "VLA 以 NVIDIA H20 微調，推論與模擬用 RTX 4090，時間未說明",
+  "inference": "每次輸出 25 步動作，執行前 5 步"
+ },
+ "pipeline": [
+  {
+   "label": "實機遙操作",
+   "sub": "3,525 條軌跡"
+  },
+  {
+   "label": "模擬校準",
+   "sub": "掃描物件與位姿估計"
+  },
+  {
+   "label": "動作重播",
+   "sub": "失敗時擾動重試"
+  },
+  {
+   "label": "模擬端訓練",
+   "sub": "每個 VLA 一份"
+  },
+  {
+   "label": "成對比較",
+   "sub": "VLM 選較佳影片"
+  },
+  {
+   "label": "策略排名",
+   "sub": "Bradley–Terry"
+  }
+ ],
+ "results": [
+  {
+   "claim": "同一策略在實機與模擬的任務成功率，平均絕對差 2.13 個百分點，整體排名相同",
+   "line": "L228",
+   "quote": "Across all policy–task pairs, the mean absolute real–sim difference is 2.13 percentage points."
+  },
+  {
+   "claim": "實機與模擬成功率的最大差距為 7.0 個百分點，校準沒有消除所有差異",
+   "line": "L228",
+   "quote": "The largest gap is 7.0 percentage points, indicating that calibration does not eliminate all discrepancies."
+  },
+  {
+   "claim": "模擬影片 VLM 偏好對實機成功率：8 種 VLM 平均 Spearman 0.957、Pearson 0.978、人類一致率 91.9%",
+   "line": "L274",
+   "quote": "| Avg. | 0.957 | 0.978 | 0.005 | 1.757 | 91.9 |"
+  },
+  {
+   "claim": "在 LIBERO 模擬基準上，VLM 判斷與人類標註的一致率為 82.9%，低於實機對應設定",
+   "line": "L247",
+   "quote": "The human agreement rate reaches 82.9%, demonstrating that VLM judgments agree with human assessments."
+  },
+  {
+   "claim": "交換 A/B 影片順序後，91.5% 的比較結果不變；接近平手時 VLM 偏好排在 A 的影片",
+   "line": "L280",
+   "quote": "Across all VLMs, the preferred video remains unchanged for 91.5% of the cases."
+  },
+  {
+   "claim": "物件的靜、動摩擦係數用 Isaac Lab 預設值 0.5／0.5，沒有辨識物理參數",
+   "line": "L496",
+   "quote": "| Object static / dynamic friction | 0.5 / 0.5 (Isaac Lab default) |"
+  },
+  {
+   "claim": "重播實機軌跡是用來校準各任務的初始化偏移，由人工調整",
+   "line": "L520",
+   "quote": "compensated by manually adjusting the initialization parameters"
+  },
+  {
+   "claim": "VLM 評審看的是模擬中的執行影片：每個策略 1,400 支，每任務 200 支",
+   "line": "L276",
+   "quote": "For each policy, we collect 1,400 rollout videos, 200 per task."
+  }
+ ],
+ "bars": {
+  "title": "前三名策略的平均成功率：實機與模擬",
+  "unit": "%",
+  "source": "Table II, L205",
+  "items": [
+   {
+    "label": "X-VLA 實機",
+    "value": 65.7,
+    "hl": false
+   },
+   {
+    "label": "X-VLA 模擬",
+    "value": 64.9,
+    "hl": true
+   },
+   {
+    "label": "π0.5 實機",
+    "value": 63.6,
+    "hl": false
+   },
+   {
+    "label": "π0.5 模擬",
+    "value": 64.5,
+    "hl": true
+   },
+   {
+    "label": "π0 實機",
+    "value": 53.6,
+    "hl": false
+   },
+   {
+    "label": "π0 模擬",
+    "value": 58.1,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": false,
+  "note": "這是評估方法論文，沒有比較訓練資料量；也沒有與世界模型等其他評估方法比較。"
+ },
+ "limits": [
+  {
+   "text": "在接觸豐富的操作中，摩擦、柔順性與感測雜訊的殘差無法避免",
+   "line": "L127",
+   "who": "作者"
+  },
+  {
+   "text": "校準沒有消除所有差異，結果不代表實機與模擬策略行為相同",
+   "line": "L229",
+   "who": "作者"
+  },
+  {
+   "text": "模擬端評估的是以模擬資料另外訓練的策略副本，不是實機上的同一個模型",
+   "line": "L222",
+   "who": "本站"
+  },
+  {
+   "text": "只測剛體桌面任務且每任務約 500 條遙操作軌跡；未測可變形物、顆粒物或工具使用",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "有專案頁面，附錄附 VLM prompt，模擬建於開源 Isaac Lab-Arena；程式碼與資料未說明",
+ "figures": [
+  {
+   "fig": "Fig. 2",
+   "caption_zh": "整體流程：實機評估的問題、校準後的模擬產生 rollout 影片、VLM 成對偏好評估，以及驗證流程各自的位置。"
+  },
+  {
+   "fig": "Fig. 5",
+   "caption_zh": "同一條實機軌跡與它在模擬中重播的關鍵畫面並排，可看出校準後的模擬在物件位置與動作上與實機相符的程度。"
+  }
+ ],
+ "project_url": "https://r2s-eval.github.io",
+ "takeaway": "本站看法：只有幾十條示範的小團隊，很難準備每任務約 500 條的模擬訓練資料，但可以先借用成對影片比較加 Bradley–Terry 排名來評分實機 rollout。"
+}

@@ -1,0 +1,196 @@
+{
+ "id": "2605.25477",
+ "short": "EXPO-FT",
+ "title": "EXPO-FT: Sample-Efficient Reinforcement Learning Finetuning for Vision-Language-Action Models",
+ "affil": "Stanford University",
+ "date": "2026-05（v2：2026-08-17）",
+ "one_line": "少量示範微調π0.5後，在真實環境做帶人類介入的強化學習；8項任務皆30/30，平均用19.1分鐘線上資料。",
+ "what": [
+  "先看π0.5能否直接完成任務；不行就收10到40條遙操作示範做模仿學習，直到成功率約40%以上。",
+  "線上執行時，VLA一次抽8個action chunk，小型edit策略對各個chunk加上有界修正，共16個候選。",
+  "由10個Q網路組成的ensemble挑出Q值最高的候選執行；critic使用獨立的ResNet-50視覺編碼器。",
+  "人類用SpaceMouse隨時介入修正；獎勵是規則式成功偵測器給的二元稀疏訊號。",
+  "learner同時更新critic、edit策略與VLA本身，最後以30次評估試驗計算成功率。"
+ ],
+ "setup": {
+  "robot": "未說明機型；以末端笛卡兒速度指令控制，10 Hz",
+  "effector": "其他：未說明類型的夾爪，夾持鍋鏟、湯匙、球桿等工具",
+  "sensors": "側面與腕部RGB相機各1（224x224）＋末端位姿",
+  "human_capture": "無（僅SpaceMouse線上介入）",
+  "tasks": "翻蛋（鍋鏟）、燈串掛線I與II、插頭插入、舀糖果、抓方塊、插花入瓶、撞球入袋",
+  "sim": "無"
+ },
+ "data": {
+  "human": "無",
+  "robot": "每任務10到40條遙操作示範；線上資料14到35分鐘，平均19.1分鐘",
+  "sim": "無",
+  "model": "π0.5（十億級參數，LoRA）；critic為ResNet-50＋10個Q網路",
+  "compute": "2張NVIDIA H200，8k到20k環境步；總訓練時間未說明",
+  "inference": "10 Hz，每4或8步重新規劃"
+ },
+ "pipeline": [
+  {
+   "label": "示範微調",
+   "sub": "10到40條遙操作"
+  },
+  {
+   "label": "產生候選",
+   "sub": "8個VLA＋8個修正"
+  },
+  {
+   "label": "Q值挑選",
+   "sub": "10個Q網路ensemble"
+  },
+  {
+   "label": "人類介入",
+   "sub": "SpaceMouse"
+  },
+  {
+   "label": "獎勵與更新",
+   "sub": "規則式成功偵測器"
+  }
+ ],
+ "results": [
+  {
+   "claim": "8項任務平均30/30，HG-DAgger為22.1/30、SFT為20.5/30",
+   "line": "L230",
+   "quote": "EXPO-FT achieves an average success rate of 30/30, outperforming both HG-DAgger (22.1/30), SFT (20.5/30) on all tasks"
+  },
+  {
+   "claim": "在部分任務上比較的強化學習方法：HIL-SERL平均5.5/30、DSRL平均19/30",
+   "line": "L230",
+   "quote": "and HIL-SERL (5.5/30), and DSRL (19/30) on the subset of tasks these methods were evaluated on"
+  },
+  {
+   "claim": "達到可靠表現平均只需19.1分鐘真實環境互動資料",
+   "line": "L236",
+   "quote": "EXPO-FT reaches reliable performance within 19.1 minutes of real-world interaction on average across tasks"
+  },
+  {
+   "claim": "沒有人類介入或介入減半時仍收斂到30/30，但需要明顯更多線上步數",
+   "line": "L379",
+   "quote": "Both ablations eventually converge to 30/30 , but require substantially more online steps to do so."
+  },
+  {
+   "claim": "凍結VLA、只訓練其他元件時，在相同互動預算內達不到30/30",
+   "line": "L389",
+   "quote": "In this setting, EXPO-FT does not reach 30/30 successes within the same interaction budget."
+  },
+  {
+   "claim": "不從預訓練VLA初始化時收斂較慢，但仍達到30/30",
+   "line": "L399",
+   "quote": "While the convergence is slower, EXPO-FT still reaches 30/30 successes in this setting."
+  },
+  {
+   "claim": "舀糖果（Candy Scoop）：線上資料 20 分鐘，SFT 22/30、HG-DAgger 28/30、EXPO-FT 30/30",
+   "line": "L224",
+   "quote": "| Candy Scoop | 20 | 22/30 | 28/30 | 30/30 (+36%) |"
+  },
+  {
+   "claim": "Pool Shot：HG-DAgger 14/30，低於 SFT 的 23/30",
+   "line": "L227",
+   "quote": "| Pool Shot | 18 | 23/30 | 14/30 | 30/30 (+30%) |"
+  },
+  {
+   "claim": "Route I：HG-DAgger 18/30，低於 SFT 的 23/30",
+   "line": "L221",
+   "quote": "| String Light Routing - Route I | 18 | 23/30 | 18/30 | 30/30 (+30%) |"
+  },
+  {
+   "claim": "消融只在 Cube Pick 與 Egg Flip 兩項做，每個設定 30 次",
+   "line": "L375",
+   "quote": "We evaluate on Cube Pick and Egg Flip, with 30 evaluation trials per setting."
+  },
+  {
+   "claim": "作者指出進步不是來自多出來的人為監督",
+   "line": "L380",
+   "quote": "This suggests that the gains of EXPO-FT do not arise from additional human supervision"
+  },
+  {
+   "claim": "HG-DAgger 的更新同時用人為介入資料與離線示範",
+   "line": "L527",
+   "quote": "updates use supervised losses on human interventions together with offline data"
+  },
+  {
+   "claim": "重置方式依任務而定",
+   "line": "L157",
+   "quote": "performed either automatically or manually, depending on the task"
+  },
+  {
+   "claim": "舀糖果：機器人每次自行回到起始姿態，糖果太少或灑出太多時才由人重置",
+   "line": "L443",
+   "quote": "the robot returns to its initial pose on each reset. A human reset is performed if there are too few candies remaining in the source container"
+  },
+  {
+   "claim": "翻蛋：只有蛋掉出鍋外時才由人重置",
+   "line": "L426",
+   "quote": "A human reset is performed only if the egg falls outside the pan."
+  },
+  {
+   "claim": "Route I、Route II 與 Pool Shot：每回合之間由人重置",
+   "line": "L457",
+   "quote": "Human resets are performed between episodes."
+  }
+ ],
+ "bars": {
+  "title": "8項任務平均成功次數（Table 2）",
+  "unit": "次/30",
+  "source": "Table 2, L228",
+  "items": [
+   {
+    "label": "SFT",
+    "value": 20.5,
+    "hl": false
+   },
+   {
+    "label": "HG-DAgger",
+    "value": 22.1,
+    "hl": false
+   },
+   {
+    "label": "EXPO-FT",
+    "value": 30,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "最接近的是HG-DAgger：用人為介入資料加離線示範做模仿學習，平均22.1/30；論文未明說其線上資料量與本法相同。"
+ },
+ "limits": [
+  {
+   "text": "作者在討論中寫每回合之間需要人工重置環境，規模變大時是操作負擔；附錄則說重置依任務而定（舀糖果、翻蛋多由機器人自行回位）。",
+   "line": "L247",
+   "who": "作者"
+  },
+  {
+   "text": "VLA有十億級參數，要以高頻率做訓練與推論在計算上仍有困難。",
+   "line": "L248",
+   "who": "作者"
+  },
+  {
+   "text": "每項任務各訓練一個專用策略，未測訓練隨機範圍之外的泛化。",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "沒有「同樣分鐘數改收示範再做SFT」的對照；成功偵測器只說準確率超過95%。",
+   "line": "L159",
+   "who": "本站"
+  }
+ ],
+ "released": "釋出開源程式碼（含learner與actor介面）；權重、資料與程式授權未說明",
+ "figures": [
+  {
+   "fig": "Figure 2",
+   "caption_zh": "左邊是系統：server負責VLA訓練與推論，actor在真實環境執行並收集人類介入；右邊是VLA加上edit策略與Q值挑選的架構。"
+  },
+  {
+   "fig": "Figure 4",
+   "caption_zh": "8項任務在線上訓練過程中的成功率與人類介入率曲線，可看出成功率上升、介入逐漸減少。"
+  }
+ ],
+ "project_url": "https://pd-perry.github.io/expo-ft/",
+ "takeaway": "本站看法：小團隊可先參考本文舀糖果任務，用相機像素顏色寫規則式成功偵測器，讓機器人自動回原位、只在必要時人工重置，再評估是否值得投入強化學習所需的GPU。"
+}

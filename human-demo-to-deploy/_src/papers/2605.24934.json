@@ -1,0 +1,215 @@
+{
+ "id": "2605.24934",
+ "short": "HumanEgo",
+ "title": "HumanEgo: Zero-Shot Robot Learning from Minutes of Human Egocentric Videos",
+ "affil": "University of Maryland",
+ "date": "2026-05（v3：2026-09-14）",
+ "one_line": "每任務只用 30 分鐘 Aria 眼鏡影片、不用機器人資料訓練策略，四項真實任務平均成功率 92.5%",
+ "what": [
+  "示範者戴 Aria Gen1 眼鏡錄影，由 Aria MPS 取得頭部 SLAM 位姿與雙眼 3D 手部關鍵點。",
+  "把拇指與食指視為平行夾爪，轉成末端位姿與二元夾取；物件以文字提示偵測後三角化定位。",
+  "每個手與物件編成 Interaction-Centric Token：自身位姿加上雙手在該物件座標系下的位姿。",
+  "訓練與部署時都抹除手臂並畫上虛擬夾爪，讓人與機器人的影像看起來一致。",
+  "以 flow matching 策略加三個輔助預測目標從零訓練，直接部署到機器人。"
+ ],
+ "setup": {
+  "robot": "兩支 Trossen WidowX AI；另以 Franka、UR10 測試",
+  "effector": "平行夾爪",
+  "sensors": "上方一支 RealSense D405；不使用手腕相機",
+  "human_capture": "Project Aria Gen1 眼鏡",
+  "tasks": "放麵包到盤子、拆疊三個杯子、雙臂澆花、轉桌子搖桿三圈",
+  "sim": "無"
+ },
+ "data": {
+  "human": "每任務 45 條示範、共 30 分鐘",
+  "robot": "HumanEgo 不用；ACT 對照組用 30 分鐘遙操作（約 45 條）",
+  "sim": "無",
+  "model": "6 層、8 頭、384 維 transformer；參數量未說明",
+  "compute": "未說明",
+  "inference": "單張 RTX 4090 約 10 Hz"
+ },
+ "pipeline": [
+  {
+   "label": "錄影",
+   "sub": "Aria 眼鏡與 MPS"
+  },
+  {
+   "label": "手轉夾爪",
+   "sub": "拇指與食指"
+  },
+  {
+   "label": "物件定位",
+   "sub": "DINO/SAM2/三角化"
+  },
+  {
+   "label": "影像處理",
+   "sub": "抹手臂畫虛擬夾爪"
+  },
+  {
+   "label": "互動表示",
+   "sub": "ICT token"
+  },
+  {
+   "label": "策略訓練",
+   "sub": "flow matching"
+  }
+ ],
+ "results": [
+  {
+   "claim": "每任務 30 分鐘人類影片，四項任務平均成功率 92.5%；只用 15 分鐘時為 75%",
+   "line": "L24",
+   "quote": "With only 30 minutes of human videos per task, HumanEgo achieves 92.5% average success across four real-world tasks (75% with just 15 minutes)"
+  },
+  {
+   "claim": "15 分鐘人類資料達 75.0%，高於 ACT 用 30 分鐘遙操作的 51.2%",
+   "line": "L158",
+   "quote": "HumanEgo with only 15 minutes of human data already reaches 75.0%, surpassing ACT trained on 30 minutes of robot teleoperation (51.2%)"
+  },
+  {
+   "claim": "同一架構在放麵包任務上，30 分鐘遙操作資料為 65%，30 分鐘人類影片為 95%",
+   "line": "L177",
+   "quote": "reaches 65% versus 95% on human video (+30 pp), so the gain is not an artifact of the policy class."
+  },
+  {
+   "claim": "五個人類影片基線方法用同樣 30 分鐘資料，成功率只有 1.9% 到 45.0%",
+   "line": "L154",
+   "quote": "the five human-video baselines range from 1.9% to 45.0%"
+  },
+  {
+   "claim": "把雙眼手部追蹤換成單眼，成功率從 95% 降到最多 45%（WiLoR）",
+   "line": "L679",
+   "quote": "Real-world success drops from 95 % (Aria-MPS) to at most 45 % (WiLoR) the moment we replace stereo with monocular RGB."
+  },
+  {
+   "claim": "只用原始人類影像為 7.5%，加上 ICT 後為 85%，完整系統 95%",
+   "line": "L207",
+   "quote": "Adding ICT to raw human RGB produces a dramatic jump from 7.5% to 85%, and the full system reaches 95%."
+  },
+  {
+   "claim": "人做一次示範約 30 到 40 秒，同一硬體上遙操作一次約 60 到 70 秒",
+   "line": "L473",
+   "quote": "a single human egocentric demonstration takes approximately 30–40 seconds, while a matched teleoperated demonstration on the same hardware takes 60–70 seconds"
+  },
+  {
+   "claim": "手部追蹤器比較（放麵包任務）：Aria 雙眼 95%，單眼 WiLoR 45%、HaMeR 32.5%、MediaPipe 0%",
+   "line": "L677",
+   "quote": "real-world success collapsing by 95\\to 45\\to 32.5\\to 0 % as we move from stereo Aria-MPS to monocular trackers"
+  },
+  {
+   "claim": "單眼模型沿深度方向有 5 到 11 公分的系統性偏移",
+   "line": "L679",
+   "quote": "producing a 5–11 cm systematic depth offset"
+  },
+  {
+   "claim": "對齊後每個關鍵點的誤差：HaMeR 與 WiLoR 同為 1.4 公分，MediaPipe 2.2 公分",
+   "line": "L681",
+   "quote": "nearly identical for HaMeR and WiLoR (1.4 cm vs. 1.4 cm; both dominated by the shared MANO inductive bias) and only modestly worse for MediaPipe (2.2 cm)"
+  },
+  {
+   "claim": "WiLoR 的軌跡比 HaMeR 平滑一個數量級以上；偵測率 WiLoR 86.9%、MediaPipe 66.5%",
+   "line": "L682",
+   "quote": "its per-frame predictions happen to be far more temporally stable—and its detection rate is 86.9 % vs. MediaPipe’s 66.5 %"
+  },
+  {
+   "claim": "混合比例實驗（放麵包任務）：總蒐集時間固定 30 分鐘，改變人類資料的比例",
+   "line": "L696",
+   "quote": "We hold the total collection time fixed at 30 min and vary the fraction of human data"
+  },
+  {
+   "claim": "人類資料占 0／25／50／75／100% 時，實機成功率 65／72.5／77.5／90／95%",
+   "line": "L704",
+   "quote": "Real-world success increases monotonically as the human-data ratio grows: 65\\to 72.5\\to 77.5\\to 90\\to 95 % for human ratios of 0/25/50/75/100 %"
+  },
+  {
+   "claim": "沒有任何混合比例勝過全用人類影片",
+   "line": "L709",
+   "quote": "We find no “sweet spot” where mixing in robot data"
+  },
+  {
+   "claim": "每種手部追蹤器都重新前處理、從頭訓練，在放麵包任務上實機測 40 次",
+   "line": "L672",
+   "quote": "For each tracker we re-run the data preprocessing, train HumanEgo from scratch, and evaluate 40 real-world trials on Serve Bread"
+  },
+  {
+   "claim": "作者的結論：跨越人與機器人差異的關鍵是明確的空間表示，不只是畫面逼真",
+   "line": "L206",
+   "quote": "Explicit spatial representation, not visual fidelity alone, is the key to bridging the embodiment gap."
+  }
+ ],
+ "bars": {
+  "title": "澆花任務：輸入表示消融（30 分鐘資料）",
+  "unit": "%",
+  "source": "L206–207",
+  "items": [
+   {
+    "label": "原始人類影像",
+    "value": 7.5,
+    "hl": false
+   },
+   {
+    "label": "抹手臂加關鍵點",
+    "value": 20,
+    "hl": false
+   },
+   {
+    "label": "真實機器人影像",
+    "value": 32.5,
+    "hl": false
+   },
+   {
+    "label": "只用 ICT",
+    "value": 75,
+    "hl": false
+   },
+   {
+    "label": "人類影像加 ICT",
+    "value": 85,
+    "hl": false
+   },
+   {
+    "label": "完整系統",
+    "value": 95,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有：同樣 30 分鐘蒐集時間的遙操作資料，同一架構 65% 對人類影片 95%；ACT 為 51.2%"
+ },
+ "limits": [
+  {
+   "text": "依賴 Aria 的雙眼手部追蹤，換成單眼追蹤時真實成功率大幅下降",
+   "line": "L218",
+   "who": "作者"
+  },
+  {
+   "text": "假設場景準靜態，手中轉動、滑動或重新抓取都會違反此假設",
+   "line": "L218",
+   "who": "作者"
+  },
+  {
+   "text": "少樣本學習的精度停在約 1 公分",
+   "line": "L219",
+   "who": "作者"
+  },
+  {
+   "text": "四項任務都是可用文字提示找到的剛體，沒有工具、可變形或顆粒狀物體；物件位姿每回合只估一次",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "程式碼開源於 GitHub（TX-Leo/HumanEgo）；權重、資料與授權未說明",
+ "figures": [
+  {
+   "fig": "Fig. 2",
+   "caption_zh": "系統總覽：抹除手臂並畫上關鍵點，以 Interaction-Centric Token 編碼手與物件的相對位姿，再由 flow matching 策略輸出雙臂動作。"
+  },
+  {
+   "fig": "Fig. 4",
+   "caption_zh": "四項真實任務中，HumanEgo 與五個人類影片方法及遙操作 ACT 的成功率比較。"
+  }
+ ],
+ "project_url": "https://humanego-ai.github.io/",
+ "takeaway": "本站看法：只有平行夾爪與數十條示範的小團隊，與其追求逼真的合成機器人影像，不如讓訓練與部署影像一致，並把物件相對位姿直接當成輸入。"
+}

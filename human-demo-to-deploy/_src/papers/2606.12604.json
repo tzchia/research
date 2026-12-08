@@ -1,0 +1,155 @@
+{
+ "id": "2606.12604",
+ "short": "EgoEngine",
+ "title": "EgoEngine: From Egocentric Human Videos to High-Fidelity Dexterous Robot Demonstrations",
+ "affil": "Georgia Institute of Technology、Tsinghua University",
+ "date": "2026-06（v1：2026-06-10）",
+ "one_line": "把第一人稱人類影片轉成靈巧手機器人示範；只用轉換資料訓練，真機零樣本平均成功率 0.51",
+ "what": [
+  "用 Aria Gen2 眼鏡錄人類操作，以 FoundationStereo、SAM2、FoundationPose 與物體網格重建數位孿生。",
+  "用 MINK 逆運動學把人的指尖與手腕姿態對應到 XHand 靈巧手，得到參考軌跡。",
+  "在模擬中逐段精修軌跡以重現物體運動：先直接重播，不行改用 MPC，再不行用 PPO 殘差強化學習。",
+  "視覺分支：修補移除人手，算繪機器人，再以遮擋感知遮罩合成回原影像。",
+  "只用生成的觀測與動作訓練 HPT 策略，不用任何真機示範，直接在真機上測試。"
+ ],
+ "setup": {
+  "robot": "RB-Y1 人形機器人（真機單臂，模擬中雙臂）",
+  "effector": "靈巧手",
+  "sensors": "Aria Gen2 眼鏡（人與機器人頭部戴同款）、AprilTag 校正",
+  "human_capture": "Aria Gen2 眼鏡（RGB 與 21 點手部姿態）",
+  "tasks": "真機：Mustard 放到盤上、Drawer 開抽屜放方塊、Hammer 敲釘、Flower 持瓶對準花盆；模擬：TACO 16 組",
+  "sim": "模擬器未命名；IK 用 MINK（基於 MuJoCo）"
+ },
+ "data": {
+  "human": "Aria 影片 200 段（四項任務）；TACO 選用 16 組",
+  "robot": "訓練不用；另收 200 筆遙操作示範僅供比較",
+  "sim": "由人類影片在模擬中精修生成的軌跡",
+  "model": "HPT：ResNet-18 視覺、Transformer、flow matching 動作頭；參數量未說明",
+  "compute": "生成：單張 RTX 4090 每小時 2.88 筆；策略訓練未說明",
+  "inference": "flow matching 10 步 Euler；頻率未說明"
+ },
+ "pipeline": [
+  {
+   "label": "人類影片",
+   "sub": "Aria Gen2 眼鏡"
+  },
+  {
+   "label": "數位孿生",
+   "sub": "FoundationPose"
+  },
+  {
+   "label": "重定向",
+   "sub": "MINK 逆運動學"
+  },
+  {
+   "label": "模擬精修",
+   "sub": "重播→MPC→RL 逐段升級"
+  },
+  {
+   "label": "影像合成",
+   "sub": "修補人手＋遮擋遮罩"
+  },
+  {
+   "label": "策略訓練",
+   "sub": "HPT，零樣本上真機"
+  }
+ ],
+ "results": [
+  {
+   "claim": "與相同示範數的真機遙操作資料相比，零樣本策略在 4 項任務中有 2 項追平或超過",
+   "line": "L229",
+   "quote": "robot demonstrations on 2 of 4 tasks"
+  },
+  {
+   "claim": "只做影像轉換、不精修動作，四任務平均成功率僅 0.05，接近直接用人類影片",
+   "line": "L234",
+   "quote": "+Visual branch | 0.05"
+  },
+  {
+   "claim": "只精修動作、不做影像轉換，平均成功率 0.43，略低於完整方法",
+   "line": "L235",
+   "quote": "+Action branch | 0.43"
+  },
+  {
+   "claim": "逐段升級求解器讓 Aria 資料生成速度比全程 RL 快 22.0%，每小時 2.36 筆增至 2.88 筆",
+   "line": "L197",
+   "quote": "improves Aria generation efficiency by 22.0%, from 2.36 demos/hour with RL to 2.88 demos/hour on a single RTX 4090"
+  },
+  {
+   "claim": "影像與真機影像的特徵距離在 DINOv2 上未勝過 Phantom：473.1 對 470.6",
+   "line": "L186",
+   "quote": "except on DINOv2, where it matches Phantom (473.1 vs. 470.6)"
+  },
+  {
+   "claim": "實機表格的任務順序是 Mustard、Drawer、Flower、Hammer；遙操作 0.80／0.80／0.70／0.25，EgoEngine 0.40／0.35／0.70／0.60，只在 Hammer 勝出",
+   "line": "L216",
+   "quote": "| Method | Mustard | Drawer | Flower | Hammer |"
+  }
+ ],
+ "bars": {
+  "title": "四任務平均成功率（0 到 1）：視覺與動作分支消融",
+  "unit": "其他",
+  "source": "Table 4, L232–236",
+  "items": [
+   {
+    "label": "人類影片",
+    "value": 0.03,
+    "hl": false
+   },
+   {
+    "label": "只加視覺分支",
+    "value": 0.05,
+    "hl": false
+   },
+   {
+    "label": "只加動作分支",
+    "value": 0.43,
+    "hl": false
+   },
+   {
+    "label": "EgoEngine",
+    "value": 0.51,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有相同示範數的僅遙操作對照：四任務 0.80/0.80/0.70/0.25，本法 0.40/0.35/0.70/0.60；未測混合訓練"
+ },
+ "limits": [
+  {
+   "text": "影像以拼貼合成而非學習式寫實；動作生成仍受接觸建模誤差與模擬到真實落差影響",
+   "line": "L256",
+   "who": "作者"
+  },
+  {
+   "text": "數位孿生是瓶頸：需要高品質物體模型，嚴重遮擋與可變形物體仍難處理",
+   "line": "L257",
+   "who": "作者"
+  },
+  {
+   "text": "精細的捏取抓握仍是主要失敗模式，較適合依賴握持的動作",
+   "line": "L712",
+   "who": "作者"
+  },
+  {
+   "text": "未測試平行夾爪、顆粒狀物體，也未測試人類轉換資料與遙操作資料混合訓練",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "專案網站；程式碼、權重、資料皆未說明",
+ "figures": [
+  {
+   "fig": "Figure 1",
+   "caption_zh": "一段人類影片先建成數位孿生，再同時產出機器人觀測影片與可執行動作軌跡，最後用來訓練策略。"
+  },
+  {
+   "fig": "Figure 7",
+   "caption_zh": "策略能辨認任務狀態並從中途失誤恢復；失敗主要來自不穩的捏取抓握與接觸時機錯誤。"
+  }
+ ],
+ "project_url": "https://egoengine.github.io",
+ "takeaway": "本站看法：消融顯示動作品質比影像擬真更影響成功率；小團隊用人類示範時，應先確認轉換後的動作能在真機重播成功，再投入影像合成。"
+}

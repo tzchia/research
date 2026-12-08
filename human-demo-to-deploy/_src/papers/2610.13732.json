@@ -1,0 +1,164 @@
+{
+ "id": "2610.13732",
+ "short": "LAPT-Scale",
+ "title": "LAPT-Scale: Scaling Embodied Policies with Latent Action Pre-Training on Human Videos",
+ "affil": "Joy Future Academy (JD)、HIT Shenzhen、Tsinghua SIGS、HKUST (Guangzhou)",
+ "date": "2026-10（v1：2026-10-09）",
+ "one_line": "以人類影片的潛在動作預訓練 VLA 策略；人類影片從 1K 增至 5K 小時，真機成功率 63.3% 升到 85.0%",
+ "what": [
+  "用 23.3K 小時第一人稱人類影片訓練連續潛在動作模型（LAM），從相鄰兩個畫格推出 32 維動作向量。",
+  "除像素重建外，加入 LPIPS、DINOv2 特徵與 RAFT 光流損失，讓潛在動作聚焦手與物體的運動。",
+  "用凍結的 LAM 標註 5.1K 小時篩選後影片，第一階段讓 VLA 策略學習預測這些潛在動作。",
+  "第二階段用 250 小時目標機器人資料對齊動作空間，第三階段用各任務示範微調。"
+ ],
+ "setup": {
+  "robot": "AgiBot G1（單一真機平台）",
+  "effector": "其他：文中未說明",
+  "sensors": "文中未說明",
+  "human_capture": "公開第一人稱資料集加自行拍攝 8.5K 小時，拍攝裝置未說明",
+  "tasks": "真機：Mouse Pad、Headphones、Cup；較難四項：丟紙球、夾筆、夾被遮擋的橡皮擦、書本上架",
+  "sim": "RoboTwin 2.0、RoboCasa-GR1（評測用）"
+ },
+ "data": {
+  "human": "LAM 訓練 23.3K 小時；策略預訓練 5.1K 小時",
+  "robot": "對齊用 250 小時（162,767 段）；真機每任務 50 或 200 筆示範",
+  "sim": "RoboTwin 每任務 50+500 筆；RoboCasa 每任務 1,000 筆",
+  "model": "LAM：編碼器與解碼器各 24 層、維度 1024；VLA 參數量未說明",
+  "compute": "LAM 4,938 H200 GPU 小時；策略 32 張 H200，階段一 43 h、階段二 50 h",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "人類影片",
+   "sub": "23.3K 小時第一人稱"
+  },
+  {
+   "label": "潛在動作模型",
+   "sub": "連續 32 維，含光流損失"
+  },
+  {
+   "label": "標註篩選影片",
+   "sub": "5.1K 小時"
+  },
+  {
+   "label": "階段一預訓練",
+   "sub": "VLA 預測潛在動作"
+  },
+  {
+   "label": "階段二對齊",
+   "sub": "250 小時機器人資料"
+  },
+  {
+   "label": "階段三微調",
+   "sub": "每任務 50 到 200 筆"
+  }
+ ],
+ "results": [
+  {
+   "claim": "機器人資料固定，人類影片從 1K、3K 到 5K 小時，真機三任務平均成功率 63.3%、80.0%、85.0%",
+   "line": "L205",
+   "quote": "improving from 63.3% at 1K hours to 80.0% at 3K hours and 85.0% at 5K hours"
+  },
+  {
+   "claim": "不用人類影片預訓練、只用機器人資料的對照組為 55.0%，比 5K 小時版本低 30 個百分點",
+   "line": "L210",
+   "quote": "The full per-task breakdown and shared 0-hour control (55.0%) are"
+  },
+  {
+   "claim": "不用人類影片、改把算力拿去延長機器人資料訓練，成功率 53.3%，沒有比 55.0% 好",
+   "line": "L603",
+   "quote": "None (robot-only) | Extended, compute-matched | 53.3"
+  },
+  {
+   "claim": "改用手部姿態估計當偽動作，3K 小時有進步，但到 5K 小時降回 55.0%，與不用人類影片相同",
+   "line": "L208",
+   "quote": "improves from 1K to 3K hours but degrades to 55.0% at 5K hours"
+  },
+  {
+   "claim": "較難四任務在未見過的位置、光照、背景下為 70.0–75.0%，π0.5 為 40.0–50.0%；已見條件兩者同為 85.0%",
+   "line": "L248",
+   "quote": "match at 85.0% in seen conditions, but reach 70.0–75.0% and 40.0–50.0%, respectively, under the tested shifts"
+  },
+  {
+   "claim": "拿掉光流損失後 RoboTwin Hard 成功率下降 11.5 個百分點，是各損失項中最大的降幅",
+   "line": "L235",
+   "quote": "Removing flow yields the largest RoboTwin Hard drop (11.5 points), despite high PSNR"
+  },
+  {
+   "claim": "用潛在動作模型標註影片另花 1,700 H200 GPU 小時",
+   "line": "L491",
+   "quote": "| LAM annotation | Total annotation cost | 1,700 H200 GPU-hours |"
+  },
+  {
+   "claim": "潛在動作模型與策略訓練各用 32 張 H200",
+   "line": "L486",
+   "quote": "| LAM compute | Hardware | 32 H200 GPUs |"
+  }
+ ],
+ "bars": {
+  "title": "真機三任務平均成功率：不同人類影片標註方式",
+  "unit": "%",
+  "source": "Table 14, L577–580",
+  "items": [
+   {
+    "label": "0 小時（僅機器人）",
+    "value": 55.0,
+    "hl": false
+   },
+   {
+    "label": "Hand motion 5K",
+    "value": 55.0,
+    "hl": false
+   },
+   {
+    "label": "DreamDojo 5K",
+    "value": 76.7,
+    "hl": false
+   },
+   {
+    "label": "LAPT-Scale 5K",
+    "value": 85.0,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有僅用機器人資料的對照：55.0%，延長訓練 53.3%；沒有「等量額外機器人資料」的對照"
+ },
+ "limits": [
+  {
+   "text": "潛在動作不保證對應機器人可獨立控制的自由度，因此仍需要目標機器人的對齊資料",
+   "line": "L288",
+   "who": "作者"
+  },
+  {
+   "text": "真機只有七項任務、一個平台，每個條件 20 次試驗，成功率估計的精度有限",
+   "line": "L289",
+   "who": "作者"
+  },
+  {
+   "text": "所有結果都建立在 250 小時機器人資料之上，沒有測試只有數十筆示範、從頭訓練的情形",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "沒有比較「把同等成本拿去多收機器人資料」，只比較了延長訓練的算力",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "未說明",
+ "figures": [
+  {
+   "fig": "Figure 1",
+   "caption_zh": "整體流程：LAM 先為人類影片標上連續潛在動作，策略再依序經過人類影片預訓練、目標機器人對齊與任務微調。"
+  },
+  {
+   "fig": "Figure 4",
+   "caption_zh": "人類影片時數增加時，預訓練損失下降、真機平均成功率上升，機器人資料全程固定。"
+  }
+ ],
+ "project_url": "",
+ "takeaway": "本站看法：這套方法需要數千 H200 GPU 小時與 250 小時機器人資料，小團隊難以複製；較能借用的是在影像相關損失中加入光流項，避免靜態背景主導學習。"
+}

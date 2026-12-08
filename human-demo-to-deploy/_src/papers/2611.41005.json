@@ -1,0 +1,180 @@
+{
+ "id": "2611.41005",
+ "short": "TwinScaler",
+ "title": "TwinScaler: Scaling Up Real-world Robot Demonstrations via Automated Digital Twin Reconstruction, Identification, and Simulation",
+ "affil": "University of Sydney、Microsoft Research Asia",
+ "date": "2026-11-30（v1）",
+ "one_line": "從少量遙操作示範自動建出數位孿生並擴增資料；每任務 10 筆真實擴到 300 筆合成，真實成功率由 38.13% 升至 77.19%",
+ "what": [
+  "輸入真實遙操作示範的多視角影片、機器人狀態與動作，由 GPT 建立物件清單與物理先驗",
+  "以多視角影像重建物件網格與 3DGS 背景，再最佳化物件尺度、姿態與顏色以貼合各視角",
+  "比對真實與模擬的關節狀態校正控制器，再重播真實動作，以 PSO 擬合質量、摩擦等參數",
+  "在數位孿生中取樣新的物件初始位置，用 SkillMimicGen 產生軌跡，並改變背景、紋理與干擾物",
+  "以合成資料微調 π0.5，在模擬與真實中評估分布內與分布外條件"
+ ],
+ "setup": {
+  "robot": "AgiBot Genie G2（單臂與雙臂任務）",
+  "effector": "其他：論文未說明末端執行器類型",
+  "sensors": "多視角相機影片、機器人狀態與動作（相機型號未說明）",
+  "human_capture": "無",
+  "tasks": "16 項桌面任務，含夾放、插入、覆蓋、抬舉、掃動、關閉、懸掛、扶正瓶子；策略實驗用其中 8 項",
+  "sim": "Isaac Sim 6.0"
+ },
+ "data": {
+  "human": "無",
+  "robot": "共 160 筆遙操作示範；每任務 10 筆作為種子，另收 50 筆真實資料作對照",
+  "sim": "每任務 200 筆分布內＋200 筆分布外合成軌跡",
+  "model": "π0.5，每個訓練集訓練 30,000 步（模型大小未說明）",
+  "compute": "重建每回合約 0.48 小時、GPT token 0.32 美元；訓練硬體未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "示範輸入",
+   "sub": "多視角影片＋動作"
+  },
+  {
+   "label": "場景理解",
+   "sub": "GPT 物件與物理先驗"
+  },
+  {
+   "label": "資產重建",
+   "sub": "MV-SAM3D、3DGS 背景"
+  },
+  {
+   "label": "幾何對齊",
+   "sub": "尺度、姿態、顏色最佳化"
+  },
+  {
+   "label": "物理辨識",
+   "sub": "重播真實動作＋PSO"
+  },
+  {
+   "label": "軌跡擴增",
+   "sub": "SkillMimicGen"
+  }
+ ],
+ "results": [
+  {
+   "claim": "每任務 10 筆真實示範擴到 300 筆合成，真實成功率由 38.13% 升至 77.19%",
+   "line": "L220",
+   "quote": "raises mean success rates from 40.78% to 76.17% in simulation and from 38.13% to 77.19% in the real world"
+  },
+  {
+   "claim": "等量比較：50 筆合成資料真實成功率 57.19%，50 筆真實資料 59.06%",
+   "line": "L209",
+   "quote": "Sim 50 IND achieves an average real-world success rate of 57.19%, compared with 59.06% for Real 50 IND"
+  },
+  {
+   "claim": "28 組模擬與真實成功率（8 任務平均）的 Pearson 相關 0.983，平均絕對誤差 3.40%",
+   "line": "L239",
+   "quote": "TwinScaler achieves a Pearson correlation of r=0.983 and a mean absolute error of 3.40%"
+  },
+  {
+   "claim": "拿掉物理辨識改用 VLM 先驗，重播成功率 94.38% 降至 78.75%，真實策略 77.19% 降至 68.13%",
+   "line": "L248",
+   "quote": "this variant’s replay success rate drops from 94.38% to 78.75%, while its real-world policy success rate drops from 77.19% to 68.13%"
+  },
+  {
+   "claim": "初始位置超出分布比外觀改變更難：模擬成功率 81.56% 降到 36.25%，外觀改變只降到 70.63%",
+   "line": "L213",
+   "quote": "simulated success rate decreases from 81.56% to 70.63% when only visual appearances become OOD, but drops to 36.25% when only object initial states become OOD"
+  },
+  {
+   "claim": "只增加分布內資料會傷害外觀分布外表現，真實成功率由 75.00% 降至 61.25%",
+   "line": "L215",
+   "quote": "reduces success rates under IND initial + OOD visual from 70.63% to 64.38% in simulation and from 75.00% to 61.25% in the real world"
+  },
+  {
+   "claim": "資料集涵蓋剛體、關節物件與可變形物",
+   "line": "L178",
+   "quote": "The dataset covers rigid, articulated, and deformable objects"
+  },
+  {
+   "claim": "同一個 π0.5 架構，在七種訓練集上各訓練 30,000 步",
+   "line": "L207",
+   "quote": "policy for 30,000 steps on each of the seven training sets"
+  },
+  {
+   "claim": "28 組比較裡的每個成功率，都是 8 個任務的平均",
+   "line": "L239",
+   "quote": "Each success rate is averaged over eight TwinScaler tasks."
+  },
+  {
+   "claim": "基準方法 Real2Gym 的相關係數也有 0.905",
+   "line": "L228",
+   "quote": "| Real2Gym | 48.83% | 54.69% | 0.905 |"
+  },
+  {
+   "claim": "辨識物理之前，先比對關節狀態校正模擬中的機器人控制器",
+   "line": "L135",
+   "quote": "TwinScaler calibrates the simulated robot controller by matching real-world and simulated joint states"
+  }
+ ],
+ "bars": {
+  "title": "各方法數位孿生產生資料訓練後的真實成功率",
+  "unit": "%",
+  "source": "Table 3, L227–L230",
+  "items": [
+   {
+    "label": "Agentic R2S",
+    "value": 51.56,
+    "hl": false
+   },
+   {
+    "label": "Real2Gym",
+    "value": 54.69,
+    "hl": false
+   },
+   {
+    "label": "RoboSimStudio",
+    "value": 62.19,
+    "hl": false
+   },
+   {
+    "label": "TwinScaler",
+    "value": 77.19,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有等量真實資料對照：50 筆合成資料真實成功率 57.19%，50 筆真實資料 59.06%"
+ },
+ "limits": [
+  {
+   "text": "物件初始位置的泛化比外觀泛化難，位置超出分布時成功率大幅下降",
+   "line": "L213",
+   "who": "作者"
+  },
+  {
+   "text": "只增加分布內資料不一定改善分布外表現，外觀改變時反而下降",
+   "line": "L215",
+   "who": "作者"
+  },
+  {
+   "text": "真實評估每個條件只取 10 個初始狀態，樣本少",
+   "line": "L202",
+   "who": "本站"
+  },
+  {
+   "text": "相關係數以 8 任務平均後計算，基準方法也達 0.905 到 0.923，區分力有限",
+   "line": "L228",
+   "who": "本站"
+  }
+ ],
+ "released": "作者表示將公開程式碼、資料集與模型，文中尚未提供",
+ "figures": [
+  {
+   "fig": "Figure 2",
+   "caption_zh": "重建與辨識流程：VLM 理解場景並給物理先驗，最佳化對齊紋理、尺度與姿態，再以重播校正物件物理參數"
+  },
+  {
+   "fig": "Figure 5",
+   "caption_zh": "訓練資料量增加時，模擬（紅）與真實（藍）成功率在四種分布內外條件下的變化，可看出兩者趨勢一致"
+  }
+ ],
+ "project_url": "https://dexhand.github.io/TwinScaler_Official/",
+ "takeaway": "本站看法：已有數位孿生的小團隊，可先把錄好的遙操作動作在模擬中重播，比對物件結果是否一致，再調物理參數，之後才信任模擬資料。"
+}

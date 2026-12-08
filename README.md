@@ -28,6 +28,7 @@
 
 | 分類 | 頁面 | 一句話 |
 |---|---|---|
+| Robotics · Papers × 20 | [從人類示範到上機：20 篇論文對讀](https://tzchia.github.io/research/human-demo-to-deploy/) | 人類影片、模擬評估、免遙操作蒐集、部署後改進、顆粒食材五個問題對讀；6 個可操作動畫（單眼深度、畫面一致性、相關係數與排名、IK 可行性、誤差滾雪球、模擬加實機共同訓練），每個數字附原文行號，附九條查證筆記 |
 | Robotics · Papers × 8 | [讓機器看懂「煮到哪了」](https://tzchia.github.io/research/state-detection/) | 食材狀態偵測選型指南：CLIP 相似度 vs VLM 問答 vs 自訓 TCN，附三階段行動方案 |
 | Video · Papers × 3 | [機器怎麼看懂「做事」的影片？](https://tzchia.github.io/research/procedural-video/) | 程序性影片理解三篇對讀：方法、資料集、survey 同軸比較 |
 | AI Infra · 術語圖解 | [Cache Miss 才是帳單：50 倍價差世界的成本工程](https://tzchia.github.io/research/cache-economics/) | KV cache、hit/miss rate、MLA/DSA/CSA/HCA 逐一圖解：hit rate 90%→99% 帳單差 4 倍，prefix 穩定性是工程師自己的功課 |

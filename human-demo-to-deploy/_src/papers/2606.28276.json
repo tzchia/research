@@ -1,0 +1,175 @@
+{
+ "id": "2606.28276",
+ "short": "SimFoundry",
+ "title": "SimFoundry: Modular and Automated Scene Generation for Policy Learning and Evaluation",
+ "affil": "NVIDIA、Georgia Tech、Stanford、UT Austin、University of Toronto",
+ "date": "2026-06-25（v4：2026-08-05）",
+ "one_line": "從一段影片自動建出可模擬的桌面場景，用來評估與訓練策略；7 項任務模擬與真實成功率的平均 Pearson 相關為 0.911",
+ "what": [
+  "輸入一段場景 RGB 影片，估計深度並逐一切割出前景物件",
+  "以影像轉 3D 模型產生物件網格，對位到場景點雲，並由 VLM 指定質量與摩擦",
+  "背景以 3D Gaussian Splat 或掃描網格重建，在 PyBullet 中消除穿插後匯出到 IsaacLab",
+  "自動產生物件、場景配置、任務三種 cousin 變體，以 MimicGen 擴增少量遙操作示範",
+  "把現有真實策略放進模擬中評估，並與真實成功率比較 Pearson 相關與 MMRV"
+ ],
+ "setup": {
+  "robot": "DROID（單臂 Franka Panda）與雙臂 YAM 工作站",
+  "effector": "平行夾爪",
+  "sensors": "DROID：2 台 ZED-2 外部相機＋腕部 ZED-Mini；YAM：俯視相機＋各臂腕部 D405",
+  "human_capture": "無（場景以手機影片拍攝）",
+  "tasks": "Stack Dishware、Store Marker、Throw Away Trash、Pot on Stove 等桌面任務，含多步驟、關節物件與雙臂",
+  "sim": "PyBullet（穩定化）、IsaacLab"
+ },
+ "data": {
+  "human": "無",
+  "robot": "每任務約 10–15 筆遙操作示範；評估用的微調策略每任務 50 筆真實示範",
+  "sim": "MimicGen 擴增；物件 cousin 消融固定 1000 筆示範",
+  "model": "π0、π0.5、GR00T N1.6/1.7、DreamZero；YAM 用從頭訓練的 flow-matching 策略",
+  "compute": "場景重建用單張 RTX 3090 24GB，每場景約 20–67 分鐘；訓練硬體未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "影片輸入",
+   "sub": "單段 RGB 影片"
+  },
+  {
+   "label": "物件擷取",
+   "sub": "SAM3、深度、影像修補"
+  },
+  {
+   "label": "網格生成",
+   "sub": "Hunyuan3D 等"
+  },
+  {
+   "label": "對位標註",
+   "sub": "FoundationPose"
+  },
+  {
+   "label": "產生變體",
+   "sub": "物件、場景、任務 cousin"
+  },
+  {
+   "label": "評估與訓練",
+   "sub": "MimicGen 擴增資料"
+  }
+ ],
+ "results": [
+  {
+   "claim": "7 項任務、多種策略的模擬與真實成功率，平均 Pearson 相關 0.911，MMRV 0.018",
+   "line": "L152",
+   "quote": "SimFoundry evaluations closely match real-world results and preserve policy rankings, with a mean Pearson correlation of 0.911 and MMRV of 0.018"
+  },
+  {
+   "claim": "以相同策略與流程比較，平均 Pearson 相關比 PolaRiS 高 0.59 以上",
+   "line": "L167",
+   "quote": "find that SimFoundry has a mean Pearson correlation that is over 0.59 higher than PolaRiS"
+  },
+  {
+   "claim": "改用子任務評估後，微調任務的平均 Pearson 相關由 0.902 升到 0.951",
+   "line": "L902",
+   "quote": "the mean pearson correlation improves from 0.902 to 0.951 with sub-task evaluations on the fine-tuned tasks"
+  },
+  {
+   "claim": "絕對成功率不一致：Stack Dishware 真實 100/100/40，模擬 34/64/0，相關仍為 0.883",
+   "line": "L870",
+   "quote": "Stack Dishware | 100 | 34 | 100 | 64 | 40 | 0 | – | – | – | – | 0.883"
+  },
+  {
+   "claim": "只用模擬資料訓練，YAM 的 Pot on Stove 真實成功率 99%，DROID 的 Stack Dishware 100%",
+   "line": "L180",
+   "quote": "reaching 99\\% success on Pot on Stove with YAM and 100\\% success on Stack Dishware with DROID"
+  },
+  {
+   "claim": "加入物件、場景、任務 cousin 訓練，零樣本真實成功率平均分別提升 17%、21%、40%",
+   "line": "L26",
+   "quote": "policies trained with object, scene, and task cousins in simulation show average task success rate improvements of 17%, 21%, and 40%"
+  },
+  {
+   "claim": "評估時每個任務跑 25 次，物件的擺放位置依 5×5 網格重置",
+   "line": "L1071",
+   "quote": "For each task, we run 25 rollouts and each of the objects has a defined spatial reset distribution."
+  },
+  {
+   "claim": "受評策略中有三個（π0、π0.5、GR00T N1.6）以每任務 50 筆真實示範微調，並部署在 3 個較難的任務",
+   "line": "L148",
+   "quote": "using 50 real-world demos per task and deployed on 3 more challenging tasks"
+  }
+ ],
+ "bars": {
+  "title": "Store Marker 真實成功率：模擬、真實與混合訓練",
+  "unit": "%",
+  "source": "Table G.7, L1003",
+  "items": [
+   {
+    "label": "π0 僅模擬",
+    "value": 4,
+    "hl": false
+   },
+   {
+    "label": "π0 僅真實",
+    "value": 48,
+    "hl": false
+   },
+   {
+    "label": "π0 混合訓練",
+    "value": 80,
+    "hl": true
+   },
+   {
+    "label": "π0.5 僅模擬",
+    "value": 20,
+    "hl": false
+   },
+   {
+    "label": "π0.5 僅真實",
+    "value": 60,
+    "hl": false
+   },
+   {
+    "label": "π0.5 混合訓練",
+    "value": 92,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有僅真實資料對照（π-R，筆數未說明），無等量額外真實資料對照；π0.5 Store Marker 真實：僅真實 60%，混合 92%"
+ },
+ "limits": [
+  {
+   "text": "流程假設物件放在單一平面上，目前只適用桌面型場景",
+   "line": "L224",
+   "who": "作者"
+  },
+  {
+   "text": "單眼輸入時，重建幾何的尺度與形狀可能與真實場景不符",
+   "line": "L563",
+   "who": "作者"
+  },
+  {
+   "text": "質量與摩擦只由 VLM 推估，沒有用真實互動做物理參數辨識",
+   "line": "L112",
+   "who": "本站"
+  },
+  {
+   "text": "每項任務的相關係數只由 3 或 5 個策略算出，模擬成功率常遠低於真實",
+   "line": "L870",
+   "who": "本站"
+  }
+ ],
+ "released": "僅提供專案網頁；文中未說明是否釋出程式碼、權重或資料",
+ "figures": [
+  {
+   "fig": "Figure 2",
+   "caption_zh": "流程總覽：從影片切出物件、生成 3D 網格、標註物理參數組成場景，再沿物件、場景、任務三個方向產生變體"
+  },
+  {
+   "fig": "Figure 4",
+   "caption_zh": "左為 DROID 與雙臂 YAM 上的任務；右為各策略模擬與真實成功率的散佈圖，SimFoundry 的點比 PolaRiS 更接近對角線"
+  }
+ ],
+ "project_url": "https://research.nvidia.com/labs/gear/simfoundry/",
+ "takeaway": "本站看法：想用模擬比較策略，先讓模擬與真實的擺放範圍一致，每個策略各跑約 25 次；能期待的是排序一致，不是成功率相同。"
+}

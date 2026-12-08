@@ -1,0 +1,165 @@
+{
+ "id": "2607.14047",
+ "short": "Zero2Skill",
+ "title": "Zero2Skill: Bootstrapping Robot Skills through Autonomous Data Collection, Training, and Deployment",
+ "affil": "GigaAI、中國科學院大學、香港科技大學、University of Leeds、Cornell University、清華大學等",
+ "date": "2026-07（v3：2026-07-22）",
+ "one_line": "代理人自動收集並以 VLM 驗證、文字修正可重用；人力 4.8 分鐘對遙操作 30 分鐘，策略成功率同為 80%",
+ "what": [
+  "LLM 代理人依指令與觀察產生收集計畫、重置計畫與 VLM 成功判斷提示，由人確認",
+  "機器人用 SAM3 分割、AnyGrasp 抓取規劃、IK 執行固定的夾取放置流程",
+  "每個收集與重置階段由 VLM 判斷，最多重試 3 次，仍失敗就通知遠端操作員",
+  "操作員用文字描述問題，LLM 轉成規則存入 Corrective Memory，之後每輪自動套用",
+  "通過驗證與品質檢查的軌跡用來微調 π0.5，部署時不需要代理人或驗證器"
+ ],
+ "setup": {
+  "robot": "雙臂 Piper",
+  "effector": "平行夾爪",
+  "sensors": "頭部 RealSense RGB-D（640×480）與兩臂各一個 RGB 相機",
+  "human_capture": "無",
+  "tasks": "桌面清理（物品放入容器）；驗證器另測藍箱清理與雙籃分類",
+  "sim": "無"
+ },
+ "data": {
+  "human": "無",
+  "robot": "每種資料來源 50 筆；腳本收集約 72 次嘗試才得到 50 筆有效",
+  "sim": "無",
+  "model": "微調 π0.5；VLM 驗證用 Seed1.8，LLM 解析用 DeepSeek-V3.2",
+  "compute": "未說明（只提到遠端伺服器）",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "任務規劃",
+   "sub": "LLM 代理人"
+  },
+  {
+   "label": "自動收集",
+   "sub": "SAM3 加 AnyGrasp"
+  },
+  {
+   "label": "VLM 驗證",
+   "sub": "最多重試 3 次"
+  },
+  {
+   "label": "文字修正",
+   "sub": "存成可重用規則"
+  },
+  {
+   "label": "篩選資料",
+   "sub": "結果標籤與品質評級"
+  },
+  {
+   "label": "微調部署",
+   "sub": "π0.5"
+  }
+ ],
+ "results": [
+  {
+   "claim": "收集 50 筆有效示範，人力時間 4.8 分鐘；遙操作需要 30.0 分鐘",
+   "line": "L248",
+   "quote": "with 0.0 minutes of teleoperation and only 4.8 minutes of human working time"
+  },
+  {
+   "claim": "總耗時反而較長：53.0 分鐘，遙操作為 35.0 分鐘",
+   "line": "L248",
+   "quote": "Although Zero2Skill required a longer total wall-clock time ( 53.0 minutes)"
+  },
+  {
+   "claim": "各用 50 筆微調，Zero2Skill 與遙操作資料的策略成功率皆 80.0%，腳本資料 55.0%",
+   "line": "L333",
+   "quote": "The policy fine-tuned on scripted data reaches 55.0\\% , whereas policies trained on full human teleoperation and Zero2Skill data both reach 80.0\\%"
+  },
+  {
+   "claim": "兩項執行面文字修正讓單次收集成功率從 12.5% 升到 47.5%",
+   "line": "L276",
+   "quote": "rises from 12.5\\% under the agent’s plan to 25.0\\% after re-prompting SAM3 (Carion et al., 2025), and to 47.5\\% after additionally adjusting the"
+  },
+  {
+   "claim": "選臂規則讓楊桃的單次成功率從 20.0% 降到 0.0%",
+   "line": "L294",
+   "quote": "Carambola is the exception and drops from 20.0\\% to 0.0\\%"
+  },
+  {
+   "claim": "香蕉加辣椒組在第一次修正後，累計成功率從 80.00% 降到 70.59%",
+   "line": "L299",
+   "quote": "the cumulative rate falls from 80.00\\% to 70.59\\% after the first intervention"
+  },
+  {
+   "claim": "作者自己寫明：成功率相同不足以證明兩種資料等價",
+   "line": "L334",
+   "quote": "they do not by themselves establish equivalence between the data sources"
+  },
+  {
+   "claim": "作者說系統還不適合自動收集複雜的靈巧任務",
+   "line": "L344",
+   "quote": "the current system is not yet suited to autonomous collection for complex dexterous tasks"
+  },
+  {
+   "claim": "人的工作包含開始前確認計畫、文字介入、實體介入與監看，全部計入人力時間",
+   "line": "L111",
+   "quote": "Plan confirmation, language intervention, physical intervention, and monitoring occur at different stages"
+  }
+ ],
+ "bars": {
+  "title": "桌面清理：不同資料來源微調後的策略成功率",
+  "unit": "%",
+  "source": "Table 5, L326–331",
+  "items": [
+   {
+    "label": "腳本資料",
+    "value": 55.0,
+    "hl": false
+   },
+   {
+    "label": "遙操作資料",
+    "value": 80.0,
+    "hl": false
+   },
+   {
+    "label": "Zero2Skill 資料",
+    "value": 80.0,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": true,
+  "note": "有：同樣 50 筆，遙操作資料與 Zero2Skill 資料微調後成功率皆為 80.0%（20 次）；全部為機器人資料"
+ },
+ "limits": [
+  {
+   "text": "受工具與相機精度限制，目前不適合複雜靈巧任務的自動收集；多輪資料飛輪尚未驗證",
+   "line": "L344",
+   "who": "作者"
+  },
+  {
+   "text": "儲存的修正一定會被重用，但不一定有幫助",
+   "line": "L299",
+   "who": "作者"
+  },
+  {
+   "text": "收集器是固定的夾取放置流程，只適用於傳統抓取方法已能完成的任務",
+   "line": "",
+   "who": "本站"
+  },
+  {
+   "text": "只有一個任務、每個策略 20 次試驗，未報告微調所需的運算資源",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "專案頁 open-gigaai.github.io/Zero2Skill；程式碼、權重、資料未說明",
+ "figures": [
+  {
+   "fig": "Figure 2",
+   "caption_zh": "從操作員指令開始，代理人規劃、自動收集與重置、VLM 驗證，失敗時請人用文字或實體介入，經驗存入記憶"
+  },
+  {
+   "fig": "Figure 3",
+   "caption_zh": "遙操作、腳本與 Zero2Skill 三種收集方式的時間軸，可看出人實際投入的時間差異"
+  }
+ ],
+ "project_url": "https://open-gigaai.github.io/Zero2Skill",
+ "takeaway": "本站看法：這類系統最容易先學的是資料管線，分開記錄執行與結果、自動標出相機全黑或手臂沒動的錄製、固定訓練清單，比讓機器人自主收集更容易做到。"
+}

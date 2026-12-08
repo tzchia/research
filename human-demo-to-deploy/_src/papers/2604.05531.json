@@ -1,0 +1,161 @@
+{
+ "id": "2604.05531",
+ "short": "Soft Conical Scooping",
+ "title": "Simulation-Driven Evolutionary Motion Parameterization for Contact-Rich Granular Scooping with a Soft Conical Robotic Hand",
+ "affil": "OMRON SINIC X（東京）；University of Groningen（荷蘭）",
+ "date": "2026-04（arXiv v1：2026-04-07）",
+ "one_line": "在 MuJoCo 中以 CMA-ES 最佳化軟性錐形手的舀取軌跡，直接上實機：模擬 10/10 顆，實機平均 7.9 顆",
+ "what": [
+  "以 RGB-D 影像和 FastSAM 分割容器，抽出容器邊緣與底部的幾何關鍵點",
+  "由關鍵點產生初始舀取路徑，表示成分段拋物線（4 個曲線參數）加上手的捲動角度",
+  "在 MuJoCo 中把軟性薄片建成質量-彈簧-阻尼網格，模擬手的變形與接觸",
+  "以 CMA-ES 最佳化 5 個參數，目標是舀起的顆粒多、溢出少、不碰撞",
+  "把模擬中最好的一條軌跡不經調整直接在實機執行"
+ ],
+ "setup": {
+  "robot": "單一機械手臂（型號未說明）",
+  "effector": "其他：軟性錐形手（0.2 mm 聚丙烯薄片，滾輪驅動捲成錐形）",
+  "sensors": "一台 RGB-D 相機（型號未說明）",
+  "human_capture": "無",
+  "tasks": "舀 10 顆球、舀 20 顆球、舀 50 g 生米；12 種大中小、規則與不規則容器",
+  "sim": "MuJoCo"
+ },
+ "data": {
+  "human": "無",
+  "robot": "無示範資料；每項任務實機測試 10 次",
+  "sim": "CMA-ES 模擬試驗，次數未說明",
+  "model": "無學習模型；最佳化 5 個軌跡參數",
+  "compute": "未說明",
+  "inference": "未說明"
+ },
+ "pipeline": [
+  {
+   "label": "RGB-D 觀測",
+   "sub": "FastSAM 分割容器"
+  },
+  {
+   "label": "容器幾何",
+   "sub": "環狀羅盤關鍵點"
+  },
+  {
+   "label": "初始軌跡",
+   "sub": "分段拋物線＋捲動角"
+  },
+  {
+   "label": "模擬最佳化",
+   "sub": "MuJoCo＋CMA-ES"
+  },
+  {
+   "label": "實機執行",
+   "sub": "不再調整直接轉移"
+  }
+ ],
+ "results": [
+  {
+   "claim": "模擬中完整最佳化在大、中、小容器各舀起 10、10、9 顆（共 10 顆）",
+   "line": "L316",
+   "quote": "| Full optimization | (k_{1},k_{2},a_{1},b_{1},\\Delta angle) | 10 | 10 | 9 |"
+  },
+  {
+   "claim": "未最佳化的初始軌跡在三種容器都舀起 0 顆",
+   "line": "L310",
+   "quote": "| Initialization | (k,a,b,\\Delta angle) | 0 | 0 | 0 |"
+  },
+  {
+   "claim": "不最佳化曲率參數 k1 時只剩 2、1、1 顆，是影響最大的參數",
+   "line": "L311",
+   "quote": "| No k_{1} | (k_{2},a_{1},b_{1},\\Delta angle) | 2 | 1 | 1 |"
+  },
+  {
+   "claim": "同一條軌跡上實機：10 顆球任務平均 7.9 顆，20 顆球任務平均 14.9 顆（模擬為 10/10）",
+   "line": "L321",
+   "quote": "the robot scooped on average 7.9 balls in the 10-ball task, 14.9 in the 20-ball task"
+  },
+  {
+   "claim": "只在 10 顆球任務上最佳化，實機舀 50 g 生米平均取得 48.25 g",
+   "line": "L321",
+   "quote": "and 48.25 g in the rice task. Although real-world performance showed some variability due to sensing and actuation noise"
+  },
+  {
+   "claim": "軌跡只在模擬的 10 顆球任務上最佳化，再原封不動搬到實機",
+   "line": "L320",
+   "quote": "We optimized trajectories exclusively in simulation on the 10-ball task"
+  }
+ ],
+ "bars": {
+  "title": "模擬消融：大容器 10 顆球任務舀起顆數",
+  "unit": "其他：顆",
+  "source": "Table I, L310–L316",
+  "items": [
+   {
+    "label": "初始軌跡",
+    "value": 0,
+    "hl": false
+   },
+   {
+    "label": "不調 k1",
+    "value": 2,
+    "hl": false
+   },
+   {
+    "label": "不調 k2",
+    "value": 6,
+    "hl": false
+   },
+   {
+    "label": "不調 a1",
+    "value": 6,
+    "hl": false
+   },
+   {
+    "label": "不調捲動角",
+    "value": 8,
+    "hl": false
+   },
+   {
+    "label": "完整最佳化",
+    "value": 10,
+    "hl": true
+   }
+  ]
+ },
+ "baseline": {
+  "has": false,
+  "note": "沒有學習方法或資料量的比較，只有各參數不最佳化的消融；全文不使用示範資料"
+ },
+ "limits": [
+  {
+   "text": "實機結果因感測與致動雜訊而有起伏，與模擬的滿分結果有落差",
+   "line": "L321",
+   "who": "作者"
+  },
+  {
+   "text": "未來才會延伸到更複雜的材料",
+   "line": "L343",
+   "who": "作者"
+  },
+  {
+   "text": "薄片剛性是手動調整，論文沒有量化比較模擬與實機的變形差異",
+   "line": "L149",
+   "who": "本站"
+  },
+  {
+   "text": "生米只在實機測試，文中未說明有模擬生米；全程只有一條開迴路軌跡，沒有閉迴路修正",
+   "line": "",
+   "who": "本站"
+  }
+ ],
+ "released": "只有實驗影片；程式碼、模型與硬體設計未說明",
+ "figures": [
+  {
+   "fig": "Fig. 4",
+   "caption_zh": "整體流程：從 RGB-D 影像抽出容器幾何，產生初始軌跡，再用 CMA-ES 在模擬中最佳化，最後轉到實機。"
+  },
+  {
+   "fig": "Fig. 9",
+   "caption_zh": "實機執行模擬最佳化軌跡的連續畫面，可看到軟性手先捲成錐形，再插入容器並舀起球或生米。"
+  }
+ ],
+ "project_url": "https://sites.google.com/view/scoopsh",
+ "takeaway": "本站看法：模擬保真度不足時，可只用模擬搜尋少數軌跡參數，再在實機驗證；但本文實機平均 7.9 顆，仍低於模擬的 10 顆。"
+}
