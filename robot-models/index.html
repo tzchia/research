@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>機器人模型圖解</title>
+<meta name="description" content="機器人學習裡各種模型的中文圖解：policy、ACT、diffusion policy、flow matching、動作 token、VLA、world model、強化學習的評分器。九段可逐步播放的動畫，每段講一件事，最後有一張比較表。深色底、數學動畫風格的互動解說頁。">
+<style>
+  /* layout: one reading column (max 940px); each section = a question, 2–3 plain sentences, one steppable figure, a short note list */
+  :root{
+    --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330; --line:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --accent:#58c4dd; --yellow:#f4d345; --green:#83c167;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.8;font-size:16px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 22px}
+  @media(min-width:1280px) and (max-width:1520px){.wrap{margin-left:max(22px,calc((100% - 940px - 270px)/2))}} /* leave room for the readnav dock */
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  header{border-bottom:1px solid var(--line);padding:44px 0 30px;background:var(--bg2)}
+  h1{font-size:clamp(28px,5vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+  .subtitle{margin-top:12px;font-size:17px;color:var(--muted);max-width:42em}
+  nav{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{font-size:13.5px;color:var(--fg);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 13px;line-height:1.6}
+  nav a:hover{border-color:var(--accent);text-decoration:none}
+
+  main{padding:40px 0 80px}
+  section{margin-bottom:60px;scroll-margin-top:14px}
+  h2{font-size:24px;font-weight:750;line-height:1.35;margin-bottom:10px;text-wrap:balance}
+  h2 .n{font-family:var(--mono);color:var(--accent);font-size:15px;margin-right:10px;vertical-align:2px}
+  p{margin-bottom:12px;max-width:42em}
+  strong{color:#fff}
+  ul{margin:0 0 14px 22px;max-width:42em}
+  li{margin-bottom:6px}
+  .notes{color:#c9d1d9;font-size:15px}
+  .notes li::marker{color:var(--dim)}
+  code{font-family:var(--mono);font-size:.9em;color:var(--yellow)}
+
+  figure{margin:22px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+  .svgwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){.svgwrap svg{min-width:640px}}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px;line-height:1.6}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .role{display:inline-block;font-size:12.5px;border-radius:999px;padding:1px 10px;border:1px solid;white-space:nowrap}
+  .role.p{color:var(--yellow);border-color:#6b5d1c}
+  .role.s{color:#58c4dd;border-color:#1f5261}
+  .role.w{color:#b9a3ff;border-color:#4a3f78}
+  .role.q{color:#5cd0b3;border-color:#22584b}
+  .yes{color:var(--green)} .no{color:var(--muted)}
+  .fx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:720px){.fx{grid-template-columns:1fr}}
+  .fx>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+  .fx h4{font-size:15.5px;margin-bottom:8px}
+  .fx .arc h4{color:#b9a3ff} .fx .lin h4{color:#e6edf3}
+  .fx dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px;line-height:1.7}
+  .fx dt{color:var(--muted);white-space:nowrap}
+  .fx dd{margin:0;min-width:0}
+  .m{font-family:'Times New Roman','Noto Serif TC',serif;font-size:1.08em;white-space:nowrap;color:#fff}
+  .m i{font-style:italic}
+  .why{font-size:14px;color:#c9d1d9;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .sym{font-size:14.5px;color:#c9d1d9}
+  h3{font-size:18px;font-weight:700;margin:28px 0 8px}
+  footer{border-top:1px solid var(--line);padding:22px 0 50px;color:var(--dim);font-size:13.5px}
+  footer p{max-width:46em}
+</style>
+<link rel="stylesheet" href="dd.css">
+</head>
+<body>
+<header><div class="wrap">
+  <h1>機器人模型圖解</h1>
+  <p class="subtitle">Model 是零件的總稱，policy 是其中一個職位。下面九段動畫，每段只講一件事，按「下一步」往下看。</p>
+  <nav aria-label="章節">
+    <a href="#roles">model 與 policy</a>
+    <a href="#avg">回歸的坑</a>
+    <a href="#act">ACT</a>
+    <a href="#diffusion">Diffusion policy</a>
+    <a href="#flow">Flow matching</a>
+    <a href="#token">動作 token</a>
+    <a href="#vla">VLA</a>
+    <a href="#world">World model</a>
+    <a href="#rl">強化學習</a>
+    <a href="#table">總表</a>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<section id="roles">
+  <h2><span class="n num">1</span>Model 和 policy 是同一個東西嗎？</h2>
+  <p>不是。<strong>Policy 是職位</strong>：看到觀測，輸出動作。<strong>Model 是泛稱</strong>：任何學出來的網路都叫 model，一台機器人裡通常不只一個。</p>
+  <figure><div class="dd" data-dd="roles" data-h="440" data-title="一台機器人裡的模型各做什麼"></div></figure>
+  <ul class="notes">
+    <li>「model」在這個領域有三種常見意思，聽到時先分辨是哪一種。</li>
+    <li>第一種：任何神經網路，例如「我們訓練了一個 model」。Policy 屬於這種。</li>
+    <li>第二種：預測世界下一步的 world model。強化學習說 model-based，指的是有這個預測器。</li>
+    <li>第三種：機器人本體的幾何與物理描述，例如 URDF、MJCF。這是人寫的，不是學出來的。</li>
+  </ul>
+</section>
+
+<section id="avg">
+  <h2><span class="n num">2</span>為什麼不直接讓網路輸出動作就好？</h2>
+  <p>最直覺的 policy 是回歸：給畫面，輸出一個動作，和示範的差距越小越好。示範只有一種做法時沒問題；同樣的畫面有兩種做法時會出事。</p>
+  <figure><div class="dd" data-dd="avg" data-h="420" data-title="回歸遇到兩種示範時會取平均"></div></figure>
+  <ul class="notes">
+    <li>這個現象叫多峰（multimodal）動作分布：同一個畫面有不只一個合理動作。</li>
+    <li>後面每一種 policy，都可以用「它怎麼處理這個坑」來理解。</li>
+  </ul>
+</section>
+
+<section id="act">
+  <h2><span class="n num">3</span>ACT：一次預測一整段動作</h2>
+  <p>ACT（Action Chunking with Transformers）的重點有兩個：一次出一段動作而不是一步，以及把重疊的預測平均起來。</p>
+  <figure><div class="dd" data-dd="act" data-h="440" data-title="ACT 的 action chunk 與 temporal ensembling"></div></figure>
+  <ul class="notes">
+    <li>優點：模型只算一次就出整段動作，速度快，每個任務用少量示範就能訓練。</li>
+    <li>限制：執行時輸出是固定的，沒辦法對同一個畫面取樣出好幾個候選。</li>
+    <li>原論文在 ALOHA 上以 50 Hz 控制，一段是 100 步。動畫裡的 6 步只是為了畫得下。</li>
+  </ul>
+</section>
+
+<section id="diffusion">
+  <h2><span class="n num">4</span>Diffusion policy：從雜訊雕出動作</h2>
+  <p>不直接輸出答案，改學「怎麼把雜訊去掉」。執行時從一團雜訊開始，一步步修成一段動作。起點的雜訊不同，結果就可能不同。</p>
+  <figure><div class="dd" data-dd="diff" data-h="420" data-title="Diffusion policy 的去雜訊過程"></div></figure>
+  <ul class="notes">
+    <li>優點：天生能表達多種答案，也能一次取樣好幾段候選動作。</li>
+    <li>代價：出一段動作要讓網路算很多次。以 Diffusion Policy 原論文為例，模擬實驗用 100 步，實機用 DDIM 加速到 16 步。</li>
+  </ul>
+</section>
+
+<section id="flow">
+  <h2><span class="n num">5</span>Flow matching：改走直線</h2>
+  <p>和 diffusion 是同一家族，都是從雜訊走到動作。差別在訓練時怎麼定義中間的路，以及網路學的是什麼。這裡的「路」不是手臂在空間中走的路，而是一條軌跡上的每個點，從雜訊位置搬到正確位置的路線。</p>
+  <figure><div class="dd" data-dd="flow" data-h="420" data-title="Flow matching 沿直線學速度"></div></figure>
+  <h3>兩條路線的公式</h3>
+  <p class="sym">符號：<span class="m"><i>a</i></span> 是示範動作（正確位置），<span class="m">ε</span> 是和它一樣長的一串隨機數（雜訊），<span class="m">τ</span> 從 0 到 1 就是動畫裡的「搬移進度」：0 是純雜訊，1 是正確動作。論文裡 diffusion 的時間通常反過來寫（越大越雜），這裡兩者都改寫成同一個 <span class="m">τ</span> 方便對照。</p>
+  <div class="fx">
+    <div class="arc">
+      <h4>彎曲：diffusion（DDPM 這一類）</h4>
+      <dl>
+        <dt>加雜訊</dt><dd><span class="m"><i>x</i> = α·<i>a</i> + σ·ε</span>，其中 <span class="m">α² + σ² = 1</span></dd>
+        <dt>網路學</dt><dd>猜雜訊 <span class="m">ε̂ = ε<sub>θ</sub>(<i>x</i>, τ)</span>，讓 <span class="m">‖ε − ε̂‖²</span> 越小越好</dd>
+        <dt>去雜訊一步</dt><dd>先估動作 <span class="m"><i>â</i> = (<i>x</i> − σ·ε̂) / α</span>，再走到下一個進度 <span class="m"><i>x</i>′ = α′·<i>â</i> + σ′·ε̂</span>（DDIM 寫法，只適用於 α 大於 0 的位置，純雜訊端要另外處理；DDPM 每步還會再加一點新雜訊）</dd>
+      </dl>
+      <p class="why">為什麼是彎的：<span class="m">α² + σ² = 1</span> 表示 (α, σ) 永遠在單位圓上，點就沿弧線走。動畫用的是 <span class="m">α = sin(πτ/2)</span>、<span class="m">σ = cos(πτ/2)</span>。走到一半時 <span class="m">α = σ ≈ 0.71</span>，兩個係數加起來約 1.41，比 1 大，所以中點不在雜訊和動作的連線上，而是往外鼓。</p>
+    </div>
+    <div class="lin">
+      <h4>直線：flow matching</h4>
+      <dl>
+        <dt>加雜訊</dt><dd><span class="m"><i>x</i> = τ·<i>a</i> + (1 − τ)·ε</span>，兩個係數加起來 = 1</dd>
+        <dt>網路學</dt><dd>猜速度 <span class="m"><i>v̂</i> = <i>v</i><sub>θ</sub>(<i>x</i>, τ)</span>；正確速度是 <span class="m">d<i>x</i>/dτ = <i>a</i> − ε</span>，整條線上都一樣，讓 <span class="m">‖(<i>a</i> − ε) − <i>v̂</i>‖²</span> 越小越好</dd>
+        <dt>去雜訊一步</dt><dd><span class="m"><i>x</i>′ = <i>x</i> + Δτ·<i>v̂</i></span>，<span class="m">Δτ = 1 / 步數</span>（10 步就是每步 0.1）</dd>
+      </dl>
+      <p class="why">為什麼是直的：兩個係數加起來永遠是 1，<span class="m"><i>x</i></span> 就是雜訊和動作之間線段上的點。走到一半時兩個係數都是 0.5，剛好是連線的中點。速度又是常數，所以只要速度猜對，一大步就能走到。</p>
+    </div>
+  </div>
+
+  <h3>兩種路線的利弊</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>彎曲路線（diffusion 常見）</th><th>直線路線（flow matching）</th></tr></thead>
+    <tbody>
+      <tr><td>好處</td><td>混合係數的平方和固定為 1：資料先標準化成單位變異數時，整路上 <span class="m"><i>x</i></span> 的尺度都一樣，數值穩定。方法成熟：DDPM、DDIM、各種加速取樣與蒸餾都現成，機器人上有 Diffusion Policy 累積的經驗。</td><td>訓練目標最簡單，正確速度就是 <span class="m"><i>a</i> − ε</span>。路線比較直，有機會用較少步數達到需要的品質，推論較快，適合高頻控制；實際要幾步仍看學到的速度與模型。要調的設定少。</td></tr>
+      <tr><td>壞處</td><td>路線彎，步數少就會偏。以 Diffusion Policy 原論文為例，模擬用 100 步、實機用 DDIM 降到 16 步，推論較慢。要選雜訊排程，還要選網路預測雜訊、動作或速度，設定多。</td><td>只有單一配對的路線是直的。訓練時配對是隨機的，不同配對的直線交錯，網路學到的平均速度仍會彎，所以實際上仍要好幾步（π0 用 10 步）。想真的一步到位，還要再做 reflow 或蒸餾。</td></tr>
+      <tr><td>共同點</td><td colspan="2">動作品質沒有誰一定比較好，兩者都能對同一個畫面取樣出不同答案。選哪一種，主要看推論速度要求與手上現成的工具。</td></tr>
+    </tbody>
+  </table></div>
+
+  <ul class="notes">
+    <li>用直線配對訓練出來的路通常比較直，所以常用較少步數。π0 用 10 步。</li>
+    <li>動畫裡的直線是訓練時定義的路線。實際執行走的是網路學到的速度，路線不一定筆直，要幾步依模型與任務而定。</li>
+    <li>訓練時雜訊和示範是隨機配對的，不同配對的直線會交錯，網路學到的是平均的速度。動畫只畫一組配對。</li>
+    <li>Diffusion policy 是「用擴散方式產生動作」的方法，可以用 CNN 或 Transformer 實作。同樣的網路也可以改用 flow matching 訓練。</li>
+  </ul>
+</section>
+
+<section id="token">
+  <h2><span class="n num">6</span>動作 token：像寫字一樣寫出動作</h2>
+  <p>語言模型擅長一個字接一個字往下寫。把動作切成「字」，就能直接沿用語言模型來輸出動作。</p>
+  <figure><div class="dd" data-dd="token" data-h="400" data-title="把動作變成 token"></div></figure>
+  <ul class="notes">
+    <li>優點：不必改語言模型的結構，網路圖文學到的知識可以直接接上動作。</li>
+    <li>改良版會先把一整段動作壓縮再切成 token，例如 FAST 用頻域壓縮，token 數少很多。</li>
+  </ul>
+</section>
+
+<section id="vla">
+  <h2><span class="n num">7</span>VLA：把看、懂、動裝進同一個模型</h2>
+  <p>VLA 是 Vision-Language-Action 的縮寫。它不是新的出動作方法，而是把一個看得懂圖文的大模型，接上前面講過的其中一種動作輸出。</p>
+  <figure><div class="dd" data-dd="vla" data-h="440" data-title="VLA 的組成"></div></figure>
+  <div class="tablewrap"><table>
+    <thead><tr><th>模型</th><th>看圖文的部分</th><th>動作怎麼輸出</th></tr></thead>
+    <tbody>
+      <tr><td>RT-2</td><td>大型視覺語言模型</td><td>動作 token</td></tr>
+      <tr><td>OpenVLA</td><td>Prismatic VLM（語言部分是 Llama 2）</td><td>動作 token</td></tr>
+      <tr><td>π0</td><td>PaliGemma</td><td>flow matching 動作頭</td></tr>
+      <tr><td>SmolVLA</td><td>SmolVLM2</td><td>flow matching 動作頭</td></tr>
+      <tr><td>GR00T N1</td><td>視覺語言模型，跑得慢</td><td>以 flow matching 訓練的動作頭，跑得快</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="notes">
+    <li>VLA 和 ACT 的差別不在出動作的方法，而在起點：VLA 承接預訓練 VLM 的圖文知識；ACT 不靠這類 VLM，只用該任務的示範訓練（官方實作的影像骨幹仍是預訓練的 ResNet）。</li>
+    <li>代價是模型大：訓練和推論都需要更多運算，控制頻率也較難拉高。</li>
+  </ul>
+</section>
+
+<section id="world">
+  <h2><span class="n num">8</span>World model：先在腦中試一次</h2>
+  <p>World model 不決定動作。它預測後果，讓別人拿這個預測來做決定。</p>
+  <figure><div class="dd" data-dd="world" data-h="420" data-title="用 world model 預演再挑動作"></div></figure>
+  <ul class="notes">
+    <li>物理模擬器（MuJoCo、Isaac）也是一種 world model，只是方程式是人寫的。</li>
+    <li>學出來的版本有幾種：在壓縮過的狀態裡預測（Dreamer、TD-MPC2 裡的 world model）、直接預測影片（影片世界模型）、預測粒子怎麼動（適合顆粒食材）。</li>
+    <li>Dreamer 和 TD-MPC2 是整套強化學習方法，world model 只是其中一個零件。</li>
+    <li>預測越遠越不準，所以常見用法是只走一小步就重新規劃。</li>
+  </ul>
+</section>
+
+<section id="rl">
+  <h2><span class="n num">9</span>強化學習：用成敗來改進，常見做法是加一個評分器</h2>
+  <p>模仿學習只學示範。強化學習用獎勵（例如成功或失敗）來改善 policy。做法有很多種，這裡介紹最常見的一類：另外訓練一個評分的模型。</p>
+  <figure><div class="dd" data-dd="rl" data-h="420" data-title="評分器 Q 的兩種用法"></div></figure>
+  <ul class="notes">
+    <li>嚴格說，Q 估計的是「做了這個動作之後，接著照 policy 行動，平均還能累積多少獎勵」。這個例子只在任務結束時給分，成功 1 分、失敗 0 分，中途不給分，也不把較晚拿到的獎勵打折，所以可以把 Q 看成成功機率。</li>
+    <li>「取樣多段再挑最高分」需要能給出不同候選的 policy：diffusion、flow matching，或對動作 token 取樣。原始 ACT 執行時只有一種輸出，不能直接這樣用。</li>
+    <li>評分器可以用實機、模擬器或既有紀錄裡的成敗來訓練。要長時間在實機上自動嘗試時，自動判定成功和自動重置會很有幫助。</li>
+  </ul>
+</section>
+
+<section id="table">
+  <h2><span class="n num">10</span>一張表收尾</h2>
+  <p>先看「職位」那一欄：只有標成 policy 的會直接指揮手臂，其他模型是幫它看、幫它預演、幫它打分數。</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>模型</th><th>職位</th><th>出一段動作要算幾次</th><th>同一畫面能給不同答案嗎</th><th>代表</th></tr></thead>
+    <tbody>
+      <tr><td>直接回歸</td><td><span class="role p">policy</span></td><td>1 次</td><td class="no">不能；用平方誤差時會把不同做法混在一起</td><td>最早的 behavior cloning</td></tr>
+      <tr><td>ACT</td><td><span class="role p">policy</span></td><td>1 次</td><td class="no">不能，執行時輸出固定</td><td>ALOHA</td></tr>
+      <tr><td>Diffusion policy</td><td><span class="role p">policy</span></td><td>十幾到上百次（Diffusion Policy：模擬 100、實機 16）</td><td class="yes">能，換一組雜訊</td><td>Diffusion Policy</td></tr>
+      <tr><td>Flow matching</td><td><span class="role p">policy</span></td><td>約 10 次</td><td class="yes">能，換一組雜訊</td><td>π0、SmolVLA、GR00T N1 的動作頭</td></tr>
+      <tr><td>動作 token</td><td><span class="role p">policy</span></td><td>每個 token 1 次</td><td class="yes">能，對 token 取樣</td><td>RT-2、OpenVLA</td></tr>
+      <tr><td>VLA</td><td><span class="role s">感知</span> <span class="role p">policy</span></td><td>看接哪一種動作輸出</td><td>看接哪一種動作輸出</td><td>上面兩列的模型</td></tr>
+      <tr><td>感知模型</td><td><span class="role s">感知</span></td><td>不出動作</td><td>不適用</td><td>YOLO、SAM、FoundationPose</td></tr>
+      <tr><td>World model</td><td><span class="role w">預測</span></td><td>不出動作</td><td>不適用</td><td>物理模擬器、Dreamer 與 TD-MPC2 裡的 world model、影片世界模型</td></tr>
+      <tr><td>Q、value</td><td><span class="role q">評分</span></td><td>不出動作</td><td>不適用</td><td>強化學習裡的 critic</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>動畫裡標「示意」的數字是為了說明而畫的，不是任何論文的結果。模型名稱與設定依一般公開資料整理，內容經 Codex 交叉查核。九段動畫為本站自繪 · <a href="../index.html">← 回 Research 首頁</a></p>
+</div></footer>
+
+<script src="lib.js"></script>
+<script src="../assets/readnav.js" defer></script>
+<script src="widgets/w_roles.js"></script>
+<script src="widgets/w_avg.js"></script>
+<script src="widgets/w_act.js"></script>
+<script src="widgets/w_diff.js"></script>
+<script src="widgets/w_flow.js"></script>
+<script src="widgets/w_token.js"></script>
+<script src="widgets/w_vla.js"></script>
+<script src="widgets/w_world.js"></script>
+<script src="widgets/w_rl.js"></script>
+</body>
+</html>

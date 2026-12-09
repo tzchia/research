@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRITS 論文圖解</title>
+<meta name="description" content="GRITS 論文（ICRA 2026）的中文動畫圖解：機器人舀食物時，用模擬訓練的灑出預測器，在 diffusion policy 去雜訊途中以梯度引導軌跡，降低灑出。含公式、Algorithm 1 逐行解說、實驗數字與限制。">
+<style>
+  /* layout: one reading column (max 940px); each section = a question, 2–3 plain sentences, one steppable figure, a short note list */
+  :root{
+    --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330; --line:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --accent:#58c4dd; --yellow:#f4d345; --green:#83c167;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.8;font-size:16px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 22px}
+  @media(min-width:1280px) and (max-width:1520px){.wrap{margin-left:max(22px,calc((100% - 940px - 270px)/2))}} /* leave room for the readnav dock */
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  header{border-bottom:1px solid var(--line);padding:44px 0 30px;background:var(--bg2)}
+  h1{font-size:clamp(28px,5vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+  .subtitle{margin-top:12px;font-size:17px;color:var(--muted);max-width:42em}
+  nav{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{font-size:13.5px;color:var(--fg);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 13px;line-height:1.6}
+  nav a:hover{border-color:var(--accent);text-decoration:none}
+
+  main{padding:40px 0 80px}
+  section{margin-bottom:60px;scroll-margin-top:14px}
+  h2{font-size:24px;font-weight:750;line-height:1.35;margin-bottom:10px;text-wrap:balance}
+  h2 .n{font-family:var(--mono);color:var(--accent);font-size:15px;margin-right:10px;vertical-align:2px}
+  p{margin-bottom:12px;max-width:42em}
+  strong{color:#fff}
+  ul{margin:0 0 14px 22px;max-width:42em}
+  li{margin-bottom:6px}
+  .notes{color:#c9d1d9;font-size:15px}
+  .notes li::marker{color:var(--dim)}
+  code{font-family:var(--mono);font-size:.9em;color:var(--yellow)}
+
+  figure{margin:22px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+  .svgwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){.svgwrap svg{min-width:640px}}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px;line-height:1.6}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .role{display:inline-block;font-size:12.5px;border-radius:999px;padding:1px 10px;border:1px solid;white-space:nowrap}
+  .role.p{color:var(--yellow);border-color:#6b5d1c}
+  .role.s{color:#58c4dd;border-color:#1f5261}
+  .role.w{color:#b9a3ff;border-color:#4a3f78}
+  .role.q{color:#5cd0b3;border-color:#22584b}
+  .yes{color:var(--green)} .no{color:var(--muted)}
+  .fx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:720px){.fx{grid-template-columns:1fr}}
+  .fx>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+  .fx h4{font-size:15.5px;margin-bottom:8px}
+  .fx .arc h4{color:#b9a3ff} .fx .lin h4{color:#e6edf3}
+  .fx dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px;line-height:1.7}
+  .fx dt{color:var(--muted);white-space:nowrap}
+  .fx dd{margin:0;min-width:0}
+  .m{font-family:'Times New Roman','Noto Serif TC',serif;font-size:1.08em;white-space:nowrap;color:#fff}
+  .m i{font-style:italic}
+  .why{font-size:14px;color:#c9d1d9;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .sym{font-size:14.5px;color:#c9d1d9}
+  h3{font-size:18px;font-weight:700;margin:28px 0 8px}
+  .tldr{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:10px;padding:14px 18px 14px 38px;margin:0 0 50px;max-width:46em}
+  .tldr li{margin-bottom:4px}
+  .meta{margin-top:10px;font-size:14px;color:var(--dim)}
+  ol.alg{font-family:var(--mono);font-size:13.5px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 46px;max-width:none;margin:14px 0}
+  ol.alg li{margin-bottom:6px;line-height:1.6}
+  ol.alg .c{font-family:var(--sans);color:var(--muted);font-size:13.5px;display:block}
+  .g{color:#fc6255}
+  footer{border-top:1px solid var(--line);padding:22px 0 50px;color:var(--dim);font-size:13.5px}
+  footer p{max-width:46em}
+</style>
+<link rel="stylesheet" href="dd.css">
+</head>
+<body>
+<header><div class="wrap">
+  <h1>GRITS 論文圖解：會怕灑的 diffusion policy</h1>
+  <p class="subtitle">機器人用湯匙舀食物時，讓另一個「預測會不會灑」的模型，在 diffusion policy 產生軌跡的途中把它往安全的方向推。七段動畫，每段講一件事，按「下一步」往下看。</p>
+  <p class="meta">Tai, Yang, Yu, Chao, Chen（陽明交大、XYZ Robotics、NVIDIA）。ICRA 2026。<a href="https://arxiv.org/abs/2510.00573">arXiv 2510.00573</a>｜<a href="https://hcis-lab.github.io/GRITS/">專案頁</a></p>
+  <nav aria-label="章節">
+    <a href="#problem">為什麼會灑</a>
+    <a href="#system">系統全貌</a>
+    <a href="#sim">模擬資料</a>
+    <a href="#predictor">預測器</a>
+    <a href="#guide">梯度引導</a>
+    <a href="#post">途中推 vs 事後修</a>
+    <a href="#results">結果</a>
+    <a href="#limits">限制</a>
+    <a href="#us">延伸應用</a>
+    <a href="#table">總表</a>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<ul class="tldr">
+  <li><strong>問題：</strong>Diffusion policy 照示範學舀法，遇到沒看過的狀態（例如碗很滿）會照舊舀，結果灑出來。</li>
+  <li><strong>做法：</strong>在模擬裡做 4,000 次舀食物，訓練一個「灑出預測器」。執行時，在去雜訊的後段用它的梯度推軌跡。Policy 本身不用重新訓練。</li>
+  <li><strong>結果：</strong>10 種沒看過的食物，各方法 100 次。成功率 82%（原本的 DP 48%），灑出率 4%（原本 45%）。代價是舀空率從 10% 升到 14%。</li>
+</ul>
+
+<section id="problem">
+  <h2><span class="n num">1</span>為什麼 diffusion policy 舀東西會灑？</h2>
+  <p>Diffusion policy 很會模仿示範，但它只知道「示範怎麼舀」，不知道「怎樣會灑」。示範沒涵蓋到的狀態，例如碗裡的食物比平常多很多，它還是照同一套舀法，於是灑出。</p>
+  <figure><div class="dd" data-dd="spill" data-h="440" data-title="同一條軌跡在不同份量下的結果"></div></figure>
+  <ul class="notes">
+    <li>論文的 policy 用 80 筆真實示範訓練，6 種食物（糙米、黃豆、綠豆、巧克力球、紅棗乾、柳橙），每種 3 個份量、5 種碗的擺法（柳橙只有 1 個份量）。</li>
+    <li>收集更多示範可以補，但每種食物、每種份量都要人示範，成本很高。GRITS 選擇不動 policy，另外加一個會判斷灑出的模型。</li>
+    <li>動畫假設示範都是普通份量，這是為了說明。論文沒有交代示範的份量分布，只舉「碗很滿」當作沒看過的狀態的例子。</li>
+    <li>動畫裡的顆數與機率是示意，用一個簡單公式算的，不是論文的模型。</li>
+  </ul>
+</section>
+
+<section id="system">
+  <h2><span class="n num">2</span>GRITS 整體長什麼樣？</h2>
+  <p>兩個模型，各自訓練，執行時才接在一起：一個 diffusion policy 負責產生舀的軌跡，一個灑出預測器負責評分，並用梯度告訴 policy 往哪裡改。</p>
+  <figure><div class="dd" data-dd="pipeline" data-h="470" data-title="GRITS 的系統架構"></div></figure>
+  <ul class="notes">
+    <li>硬體：7 軸 Franka Panda 裝湯匙，兩台固定的 Orbbec Femto Bolt RGB-D 相機，10 Hz 位置控制。</li>
+    <li>Policy 是 CNN 版的 Diffusion Policy：輸入過去幾幀 RGB-D 畫面，輸出接下來 n 個末端姿態。論文沒有寫 n 和幾幀。</li>
+    <li>示範用「帶著手臂走一遍、再重播一次錄感測資料」的方式收集（沿用作者前作 SCONE 的流程）。</li>
+  </ul>
+</section>
+
+<section id="sim">
+  <h2><span class="n num">3</span>灑出的訓練資料從哪裡來？</h2>
+  <p>預測器要看過很多「灑了」和「沒灑」的例子。在真實世界做這種資料很累，還要一直清理，所以全部在模擬裡做。</p>
+  <figure><div class="dd" data-dd="sim" data-h="440" data-title="在模擬裡製造灑出與沒灑的例子"></div></figure>
+  <ul class="notes">
+    <li>模擬器是 Isaac Lab，場景照真實的手臂、湯匙和碗設定。</li>
+    <li>食物用球、立方體、圓錐、圓柱四種形狀的顆粒代替，大小、質量、摩擦力、數量隨機。真實測試的食物（棉花糖、筆管麵、奶茶等）都沒有出現在模擬裡。</li>
+    <li>論文沒有寫「灑出」在模擬裡怎麼判定（例如掉出幾顆算灑），也沒有寫顆粒用哪種物理方法模擬。</li>
+  </ul>
+</section>
+
+<section id="predictor">
+  <h2><span class="n num">4</span>灑出預測器看什麼、怎麼算？</h2>
+  <p>輸入有兩個：眼前場景的點雲，和一條候選軌跡。輸出一個數字：照這條軌跡舀，灑出的機率。</p>
+  <figure><div class="dd" data-dd="pcloud" data-h="460" data-title="合成點雲與預測器的網路結構"></div></figure>
+  <ul class="notes">
+    <li>點雲用「食物取相機量到的、湯匙和碗換成 CAD 模型」合成，目的是讓模擬和真實看起來一樣乾淨。代價是必須事先有湯匙和碗的模型，碗也要放在校正過的固定位置。</li>
+    <li>DP3 編碼器來自 3D Diffusion Policy 那篇論文，是一個輕量的點雲編碼器（逐點 MLP 加最大池化，屬於 PointNet 一類）。GRITS 原文稱它是 PointNet++ 的變體，和 DP3 原論文的說法不一致。</li>
+    <li>訓練用交叉熵：預測的灑出機率對上模擬裡的標籤（灑或沒灑）。</li>
+    <li>動畫為了看得清楚，每個物體只畫幾十到幾百個點，實際各是 3,000 點。</li>
+  </ul>
+</section>
+
+<section id="guide">
+  <h2><span class="n num">5</span>核心：用梯度推著去雜訊走</h2>
+  <p>預測器是可微分的，所以除了回答「會不會灑」，還能算出梯度：軌跡往哪個方向改，灑出機率上升最快。GRITS 在去雜訊的後段，每一步都往梯度的反方向把軌跡推一點。</p>
+  <figure><div class="dd" data-dd="guide" data-h="500" data-title="灑出預測器的梯度如何引導去雜訊"></div></figure>
+
+  <h3>對應的公式</h3>
+  <p class="sym">符號：<span class="m"><i>A<sub>k</sub></i></span> 是第 <span class="m"><i>k</i></span> 步還帶雜訊的軌跡（<span class="m"><i>k</i></span> 從大往小走，<span class="m"><i>k</i> = 0</span> 是最後的乾淨軌跡），<span class="m"><i>O<sub>t</sub></i></span> 是相機畫面，<span class="m"><i>P<sub>t</sub></i></span> 是合成點雲，<span class="m">ε<sub>θ</sub></span> 是 policy 裡猜雜訊的網路，<span class="m"><i>f</i><sub>spillage</sub></span> 是灑出預測器。</p>
+  <div class="fx">
+    <div>
+      <h4>一般的去雜訊一步（式 1、2）</h4>
+      <dl>
+        <dt>去雜訊</dt><dd><span class="m"><i>μ<sub>k</sub></i> = α (<i>A<sub>k</sub></i> − γ ε<sub>θ</sub>(<i>O<sub>t</sub></i>, <i>A<sub>k</sub></i>, <i>k</i>))</span></dd>
+        <dt>下一步</dt><dd><span class="m"><i>A</i><sub><i>k</i>−1</sub> = <i>μ<sub>k</sub></i> + <i>σ<sub>k</sub></i> <i>z</i></span>，<span class="m"><i>z</i> ~ 𝒩(0, <i>I</i>)</span></dd>
+      </dl>
+      <p class="why">先用網路猜出的雜訊把軌跡清乾淨一點，再按排程留一點隨機性。α、γ、σ 由雜訊排程決定。論文式 2 把 ε<sub>θ</sub> 的輸入寫成 <i>A<sub>t</sub></i>，這裡照 Algorithm 1 的意思寫成 <i>A<sub>k</sub></i>。這兩式是概括寫法；實際用的 DDIM 在常見設定（η = 0）下，每步不會再加新的雜訊。</p>
+    </div>
+    <div>
+      <h4>加上引導（式 3、4）</h4>
+      <dl>
+        <dt>估終點</dt><dd><span class="m"><i>A</i><sub>0|<i>k</i></sub> = (<i>A<sub>k</sub></i> − √(1 − ᾱ<sub><i>k</i></sub>) ε<sub>θ</sub>(<i>A<sub>k</sub></i>)) / √ᾱ<sub><i>k</i></sub></span></dd>
+        <dt>評分</dt><dd><span class="m"><i>J</i> = <i>f</i><sub>spillage</sub>(<i>A</i><sub>0|<i>k</i></sub>, <i>P<sub>t</sub></i>)</span>，就是灑出機率</dd>
+        <dt>推一下</dt><dd><span class="m"><i>A</i><sub><i>k</i>−1</sub> = <i>μ<sub>k</sub></i> <span class="g">− ρ ∇<i>J</i></span> + <i>σ<sub>k</sub></i> <i>z</i></span>，<span class="m">ρ = 2.5</span></dd>
+      </dl>
+      <p class="why">和一般的一步只差紅色那一項：沿灑出機率上升的反方向退一點。估終點的式子就是把「<i>A<sub>k</sub></i> = √ᾱ<sub><i>k</i></sub>·乾淨軌跡 + √(1 − ᾱ<sub><i>k</i></sub>)·雜訊」倒過來解，ᾱ<sub><i>k</i></sub> 是到第 <i>k</i> 級為止保留下來的訊號比例。原文式 3 的根號範圍和 Algorithm 1 的 α<sub><i>k</i></sub>（沒有橫線）看起來是排版不一致，這裡依標準寫法校訂。</p>
+    </div>
+  </div>
+
+  <h3>Algorithm 1 逐行看</h3>
+  <ol class="alg">
+    <li>輸入：ε<sub>θ</sub>、f<sub>spillage</sub>、ρ、s<span class="c">Policy、預測器、引導強度、開始引導的門檻。</span></li>
+    <li>A<sub>T</sub> ← 𝒩(0, I)<span class="c">從純雜訊開始。</span></li>
+    <li>for k = T … 1<span class="c">去雜訊迴圈。</span></li>
+    <li>A<sub>k−1</sub> ← μ<sub>k</sub> + σ<sub>k</sub> z<span class="c">先照常走一步。</span></li>
+    <li>if k ≤ s<span class="c">只有後段才引導。s = 30。</span></li>
+    <li>A<sub>0|k</sub> ← (A<sub>k</sub> − √(1 − ᾱ<sub>k</sub>) ε<sub>θ</sub>(A<sub>k</sub>)) / √ᾱ<sub>k</sub><span class="c">估計「現在去完雜訊會長怎樣」。預測器只看過乾淨軌跡，所以要餵它這個估計，而不是帶雜訊的 A<sub>k</sub>。</span></li>
+    <li>A<sub>k−1</sub> ← A<sub>k−1</sub> <span class="g">− ρ ∇<sub>A<sub>k</sub></sub> f<sub>spillage</sub>(A<sub>0|k</sub>, P<sub>t</sub>)</span><span class="c">梯度是對 A<sub>k</sub> 取的，照字面要經過 A<sub>0|k</sub> 和 ε<sub>θ</sub> 反向傳播回來。論文沒說實作上有沒有省略穿過 ε<sub>θ</sub> 的那一段。</span></li>
+    <li>end if</li>
+    <li>end for</li>
+    <li>return A<sub>0</sub><span class="c">交給位置控制執行。</span></li>
+  </ol>
+  <ul class="notes">
+    <li><strong>s = 30 是什麼意思：</strong>訓練時雜訊分 100 級，執行時用 DDIM 只走 16 步，k 仍是 100 級的編號。如果沿用 Diffusion Policy 程式裡的 DDIM 設定，16 次更新用的時間步依序是 90, 84, …, 6, 0，其中 ≤ 30 的是最後 6 次。這是推算，GRITS 沒有交代確切的步號。注意這裡的時間步 0 是「最後一次更新」的編號，這一步仍要去雜訊（也要引導），做完才得到公式裡的乾淨軌跡 A<sub>0</sub>。</li>
+    <li><strong>為什麼前段不推：</strong>論文的說法是讓 policy 先形成大致軌跡，避免在早期過度修正。本站的理解是：雜訊還很多時，估出來的 A<sub>0|k</sub> 很不準，預測器的評分也就不可靠。後者是解釋，論文沒有驗證。</li>
+    <li><strong>跟影像生成的 classifier guidance 差在哪：</strong>經典做法要分類器在每個雜訊等級都訓練過，直接吃帶雜訊的輸入。GRITS 的預測器只在乾淨軌跡上訓練，靠 A<sub>0|k</sub> 這個估計來接上。</li>
+    <li>動畫裡的去雜訊、預測器和 ρ 的單位都是示意，用簡單公式代替真的網路。</li>
+  </ul>
+</section>
+
+<section id="post">
+  <h2><span class="n num">6</span>為什麼要在途中推，不是做完再修？</h2>
+  <p>最省事的做法是：policy 先照常產生軌跡，再用預測器修掉危險的部分。論文把這個當成對照組，叫 DP (Post.)。它的灑出率比原本的 DP 低，但舀空率高達 40%。</p>
+  <figure><div class="dd" data-dd="post" data-h="470" data-title="事後修與途中引導的差別"></div></figure>
+  <ul class="notes">
+    <li>論文對 DP (Post.) 的說明是：事後調整高風險動作，沒有考慮任務是否成功，所以效果不如在去雜訊途中引導。</li>
+    <li>在示意模型裡，事後修和途中推都能把灑出機率壓低、也都舀得到；差別在形狀：事後修的軌跡偏離了示範裡有的形狀，途中推的仍是示範裡有的形狀。不過示意模型的軌跡只有「深度」一個自由度，途中推的結果必然落在示範形狀上；真實的 policy 沒有這麼乾淨。這是本站對兩者差異的直觀解釋。偏離示範的軌跡在真實世界舀不舀得起來，示意模型算不出來；論文只報告事後修的舀空率較高，沒有分析軌跡形狀。</li>
+    <li>DP (Post.) 的灑出率，論文圖 6 標 17%，正文寫 8%，兩者不一致。本頁圖表用圖 6 的值。</li>
+  </ul>
+</section>
+
+<section id="results">
+  <h2><span class="n num">7</span>結果怎麼樣？</h2>
+  <p>測試用 10 種訓練時沒看過的食物，每種 2 個份量、各 5 次，所以每個方法 100 次。以下數字都是論文的真實結果。</p>
+  <figure><div class="dd" data-dd="results" data-h="480" data-title="真實機器人實驗結果"></div></figure>
+  <ul class="notes">
+    <li>摘要說「灑出減少超過 40%」，對照的是原本的 DP：45% 降到 4%，差 41 個百分點。</li>
+    <li>DP (Post.) 的灑出率在圖 6 是 17%，論文正文寫 8%，兩者不一致；本頁照圖 6。</li>
+    <li>對照組：Rule-based 是固定插 5 公分深的規則；BC 是 CNN 加 MLP 的行為複製；SCONE 是作者前作，會先主動觀察食物；DP 是沒有引導的 Diffusion Policy；DP (Post.) 是事後修。</li>
+    <li>逐種食物的數字是從論文圖 7 讀出來的。GRITS 加總後和整體圖完全一致（82 / 4 / 14）。DP 加總是 56 / 38 / 6，和整體圖的 48 / 45 / 10 對不上；論文說圖 7 對灑出的算法不同，但沒有進一步解釋。</li>
+    <li>每種食物只有 10 次，差 1、2 次不一定代表真的有差。</li>
+  </ul>
+</section>
+
+<section id="limits">
+  <h2><span class="n num">8</span>限制，以及論文沒講清楚的地方</h2>
+  <ul>
+    <li><strong>只靠視覺：</strong>失敗多半來自看不出來的性質，例如黏、軟、密度。作者建議之後加力覺、觸覺，或先戳一下再舀。</li>
+    <li><strong>需要湯匙和碗的 CAD 模型：</strong>碗還要放在校正過的固定位置。換器具就要重新準備。</li>
+    <li><strong>舀空變多：</strong>舀空率從 DP 的 10% 升到 14%。引導把軌跡推離危險，有時也推離了食物。</li>
+    <li><strong>沒寫的設定：</strong>模擬裡灑出的判定方式、顆粒的物理模擬方法、軌跡長度 n、觀測幀數 m、s = 30 和 16 步的對應。專案頁列了 Code，但沒有連結。</li>
+  </ul>
+</section>
+
+<section id="us">
+  <h2><span class="n num">9</span>對做模仿學習的人有什麼用？</h2>
+  <ul>
+    <li><strong>前提是 policy 會「逐步產生」：</strong>這套引導要插進去雜訊的過程。Diffusion policy 可以直接套。Flow matching 是延伸構想，論文沒有做：若用<a href="../robot-models/index.html#flow">機器人模型圖解</a>裡的直線路徑 <span class="m"><i>x</i> = τ·<i>a</i> + (1 − τ)·ε</span>、網路預測速度 <i>a</i> − ε，就能用 <span class="m"><i>â</i> = <i>x</i> + (1 − τ)·<i>v̂</i></span> 估終點，再用預測器的梯度修；其他路徑要另外推導。</li>
+    <li><strong>ACT 沒有現成的插入點：</strong>原版 ACT 一次輸出整段動作，沒有 GRITS 用的去雜訊迴圈。最直接的是事後修；改推論程序也可以研究其他做法（例如調整潛在變數、從多個候選裡挑），但都不在這篇論文的驗證範圍內。</li>
+    <li><strong>預測器是獨立的：</strong>policy 不用重新訓練，換一個預測器就換一種「要避開的事」。例如擺盤時「食物掉到盤外」、刮碗時「刮不乾淨」，都可以照同樣的方式在模擬裡做標籤、訓練預測器。</li>
+    <li><strong>要注意的是模擬和真實的差距：</strong>GRITS 只用四種基本形狀的顆粒，就能在 10 種真實食物上有效，但黏、軟的食物仍是弱點。顆粒模擬能多貼近真實食物，是這條路的瓶頸。</li>
+  </ul>
+</section>
+
+<section id="table">
+  <h2><span class="n num">10</span>一張表總結</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>零件</th><th>做什麼</th><th>輸入 → 輸出</th><th>訓練資料</th><th>論文設定</th></tr></thead>
+    <tbody>
+      <tr><td>Diffusion policy</td><td>產生舀的軌跡</td><td>RGB-D 畫面 → 一段末端姿態</td><td>80 筆真實示範，6 種食物</td><td>CNN 版；訓練 100 級雜訊，執行 DDIM 16 步</td></tr>
+      <tr><td>灑出預測器</td><td>評估一條軌跡會不會灑</td><td>合成點雲＋候選軌跡 → P(灑出)</td><td>4,000 次模擬，灑與沒灑各半</td><td>DP3 編碼器＋MLP，softmax，交叉熵</td></tr>
+      <tr><td>引導</td><td>把軌跡推向不灑</td><td>減去 ρ·∇P(灑出)</td><td>不用訓練</td><td>ρ = 2.5，k ≤ 30 才啟動</td></tr>
+      <tr><td>移到目標碗、倒出</td><td>舀完之後的動作</td><td>碗的位置 → 運動規劃／固定軌跡</td><td>不用訓練</td><td>非學習方法</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>內容依 arXiv 2510.00573 v2 的 HTML 版整理（2026-12-09 讀取），經 Codex 三輪交叉查核。七段動畫為本站自繪，未使用論文原圖。動畫裡標「示意」的數字是為了說明而畫的，不是論文的結果；結果章節的數字是論文的，逐種食物的數字從圖 7 讀出。 · <a href="../index.html">← 回 Research 首頁</a></p>
+</div></footer>
+
+<script src="lib.js"></script>
+<script src="../assets/readnav.js" defer></script>
+<script src="widgets/w_spill.js"></script>
+<script src="widgets/w_pipeline.js"></script>
+<script src="widgets/w_sim.js"></script>
+<script src="widgets/w_pcloud.js"></script>
+<script src="widgets/w_guide.js"></script>
+<script src="widgets/w_post.js"></script>
+<script src="widgets/w_results.js"></script>
+</body>
+</html>

@@ -28,6 +28,7 @@
 
 | 分類 | 頁面 | 一句話 |
 |---|---|---|
+| Robotics · 概念圖解 | [機器人模型圖解：policy、ACT、diffusion、flow matching、VLA](https://tzchia.github.io/research/robot-models/) | 九段可逐步播放的動畫：model vs policy、回歸取平均的坑、ACT、diffusion、flow matching（附公式與利弊）、動作 token、VLA、world model、強化學習的 Q，最後一張總表 |
 | Robotics · Papers × 20 | [從人類示範到上機：20 篇論文對讀](https://tzchia.github.io/research/human-demo-to-deploy/) | 人類影片、模擬評估、免遙操作蒐集、部署後改進、顆粒食材五個問題對讀；6 個可操作動畫（單眼深度、畫面一致性、相關係數與排名、IK 可行性、誤差滾雪球、模擬加實機共同訓練），每個數字附原文行號，附九條查證筆記 |
 | Robotics · Papers × 8 | [讓機器看懂「煮到哪了」](https://tzchia.github.io/research/state-detection/) | 食材狀態偵測選型指南：CLIP 相似度 vs VLM 問答 vs 自訓 TCN，附三階段行動方案 |
 | Video · Papers × 3 | [機器怎麼看懂「做事」的影片？](https://tzchia.github.io/research/procedural-video/) | 程序性影片理解三篇對讀：方法、資料集、survey 同軸比較 |
@@ -37,6 +38,7 @@
 
 | 分類 | 頁面 | 一句話 |
 |---|---|---|
+| Robotics · Paper | [GRITS：會怕灑的 diffusion policy](https://tzchia.github.io/research/grits/) | ICRA 2026：模擬訓練的灑出預測器在去雜訊後段以梯度引導舀食物軌跡，policy 不重訓；10 種未見食物成功 82%、灑出 4%（DP 48%／45%），舀空 10→14%；7 段互動動畫＋Algorithm 1 逐行解說；查證論文內 8% vs 17% 矛盾 |
 | Robotics · Survey | [機器人怎麼「知道」自己在做什麼？本體論與可靠的自主機器人](https://tzchia.github.io/research/ontology-robot-autonomy/) | Aguado 等（Front. Robot. AI 2024）系統性綜述：20 個用本體論支援自主機器人的框架，依八種能力比較（推理 20/20、學習 3/20）；本站補上本體論入門、應變模式比較、CORA／SUMO 定義料理感知 benchmark 的示範與查證筆記 |
 | Paleobiology · Article | [動物是怎麼出現的？從微生物席到寒武紀大爆發](https://tzchia.github.io/research/animal-origins/) | Smithsonian NMNH〈Early Life on Earth – Animal Origins〉中文解說（改寫非翻譯）：疊層石、大氧化事件、真核細胞、海綿、埃迪卡拉生物群、寒武紀大爆發與伯吉斯頁岩圖鑑；原文逐條查證（4 處錯誤、1 處高估、2 處過時），8 張自繪圖＋26 張 CC0／CC 化石照 |
 | Evolution · Review | [光合作用從哪裡來？從「細胞拿到什麼好處」倒推回去](https://tzchia.github.io/research/photosynthesis-origin/) | Martin × Bryant × Beatty（FEMS Microbiol Rev 2018）：光合作用的第一個好處是多一種電子來源（H₂ → H₂S → H₂O）；鋅原紫質起步、深海熱液微光、RC1 先、H₂S 先、RC1 複製出 RC2；GOE 前以光合硫營養為主；兩型 RC 源自原藍綠菌再水平轉移給其他門（輸出假說）。2017 年後：同譜系複製獲支持、藍綠菌外銷被修正 |
