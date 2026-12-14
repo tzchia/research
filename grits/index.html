@@ -161,6 +161,12 @@
   <h2><span class="n num">5</span>核心：用梯度推著去雜訊走</h2>
   <p>預測器是可微分的，所以除了回答「會不會灑」，還能算出梯度：軌跡往哪個方向改，灑出機率上升最快。GRITS 在去雜訊的後段，每一步都往梯度的反方向把軌跡推一點。</p>
   <figure><div class="dd" data-dd="guide" data-h="500" data-title="灑出預測器的梯度如何引導去雜訊"></div></figure>
+  <ul class="notes">
+    <li><strong>紅箭頭不是軌跡的切線：</strong>梯度是對每個路徑點的位置求的，回答「只挪這一點，灑出機率怎麼變」，所以每個點各有一支箭頭。切線描述的是軌跡的形狀（從這一點到下一點怎麼走），和梯度無關。</li>
+    <li><strong>為什麼梯度往下、箭頭往上：</strong>在這個示意模型裡，路徑點越往下，湯匙挖得越深、舀得越多，灑出機率越高，所以梯度往下。要降低灑出機率就往反方向推，紅箭頭畫的是負梯度，所以往上。</li>
+    <li><strong>箭頭全是垂直、中間長兩端沒有，是示意模型的簡化：</strong>模型只用深度算舀了多少，而且把軌跡限制在一種弧形。真實的預測器是神經網路，梯度可以指向任何方向。</li>
+  </ul>
+
 
   <h3>對應的公式</h3>
   <p class="sym">符號：<span class="m"><i>A<sub>k</sub></i></span> 是第 <span class="m"><i>k</i></span> 步還帶雜訊的軌跡（<span class="m"><i>k</i></span> 從大往小走，<span class="m"><i>k</i> = 0</span> 是最後的乾淨軌跡），<span class="m"><i>O<sub>t</sub></i></span> 是相機畫面，<span class="m"><i>P<sub>t</sub></i></span> 是合成點雲，<span class="m">ε<sub>θ</sub></span> 是 policy 裡猜雜訊的網路，<span class="m"><i>f</i><sub>spillage</sub></span> 是灑出預測器。</p>

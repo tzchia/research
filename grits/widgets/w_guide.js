@@ -219,7 +219,7 @@ DD.register('guide', function (st) {
       cA0.set(FROZEN);
       st.anim(1100, function (t) { cA0.set(FROZEN.map(function (v, k) { return DD.lerp(v, FROZEN_A0[k], t); })); });
     } },
-    { say: '把 A0|k 交給預測器，算出灑出機率，再求它對軌跡的梯度。梯度指向機率上升最快的方向，所以要往反方向推。', enter: function () {
+    { say: '把 A0|k 交給預測器，算出灑出機率，再對每個路徑點的位置求梯度：這一點往哪邊挪，灑出機率上升最快。這裡是往下（挖更深、舀更多），所以紅箭頭往反方向、往上推。', enter: function () {
       cur = 2; setup({ main: true, a0: true, arrows: true, right: true, pred: true, count: true, legend: ['ak', 'a0', 'push'] });
       labCount.textContent = '去雜訊 第 11 / 16 步（暫停）';
       cMain.set(FROZEN); cMain.col(mix(C.orange, C.yellow, 0.6)); cA0.set(FROZEN_A0);
