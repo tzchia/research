@@ -186,6 +186,30 @@
     <p class="sec-desc">一篇論文或文章讀透：30 秒關鍵數字、逐節解析、原圖全收、數字對回原文。</p>
     <div class="grid">
 
+      <a class="card" href="ego2contact/index.html">
+        <div class="kicker">Robotics · arXiv 2026 · CMU × Texas A&amp;M 等 · 互動圖解</div>
+        <h2>Ego2Contact：從第一人稱影片「猜」出觸覺</h2>
+        <p>機器人的觸覺資料又貴又少，還綁在特定那隻手上。Ego2Contact 用「影片＋觸覺手套」的人手資料，訓練模型從 8 張畫面預測雙手觸覺圖（場景特徵＋手部特寫、交叉注意力、條件流匹配），所有的手共用一張 21×21、16 區的格子，再對應到不同機器人手。模擬 RL 平均成功率 44.4% → 48.5%，真機後訓練 27.5% → 45.0%；但本站重算，真機每組 40 次的 Fisher p = 0.16；就算真實差距就是這麼大，這個次數也只有約 29% 的機會測得出來。九段動畫（兩格流匹配玩具、共用格子、高斯 vs 均勻對應、檢定力）。</p>
+        <div class="foot">
+          <span class="pill">paper digest</span>
+          <span class="pill">visuo-tactile</span>
+          <span class="pill">互動動畫 × 9</span>
+          <span class="arrow">讀 →</span>
+        </div>
+      </a>
+
+      <a class="card" href="extra-vla/index.html">
+        <div class="kicker">Robotics · arXiv 2026 · Lund × NUS · 互動圖解</div>
+        <h2>ExTra：「只靠相機」教 VLA 用力</h2>
+        <p>VLA 很會「移到哪」，但插插頭、按按鈕還要「壓多大力」。柔順手臂像彈簧：示範時要用力，指令就得下到手臂到不了的地方，「指令 − 到達」這段偏移就記著力。ExTra 讓 VLA 只學到達位置，再用一個約 102 萬參數的小殘差，讀從關節運動和馬達訊號估出的外力矩補回偏移，不讀專用力感測器。iiwa 四任務各 20 次，π0.5 從 40% 升到 85%；但本站逐格重算，22 個單一任務比較只有 7 個 p &lt; 0.05。九段動畫（可拖的彈簧、動量觀測器、CFR 投影、檢定力）。</p>
+        <div class="foot">
+          <span class="pill">paper digest</span>
+          <span class="pill">VLA · compliance</span>
+          <span class="pill">互動動畫 × 9</span>
+          <span class="arrow">讀 →</span>
+        </div>
+      </a>
+
       <a class="card" href="sensorperch/index.html">
         <div class="kicker">Robotics · RA-L 2026 · Cornell · 互動圖解</div>
         <h2>SensorPerch：讓機器人把感測器「放」到需要的地方</h2>

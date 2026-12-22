@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExTra：「只靠相機」教 VLA 用力 — 論文圖解</title>
+<meta name="description" content="ExTra 論文（arXiv 2612.24864）的中文動畫圖解：柔順手臂的指令與到達位置之差反映接觸外力矩；VLA 只學到達位置，小型殘差網路讀取由關節運動與馬達訊號估出的外力矩（不讀專用力感測器）補上偏移。含彈簧直覺、標籤比較、架構、外力矩估計、實機結果、CFR 指標、逐格統計重算與數字核對。">
+<style>
+  /* layout: one reading column (max 940px); each section = a question, 2–3 plain sentences, one steppable figure, a short note list */
+  :root{
+    --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330; --line:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --accent:#58c4dd; --yellow:#f4d345; --green:#83c167;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.8;font-size:16px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 22px}
+  @media(min-width:1280px) and (max-width:1520px){.wrap{margin-left:max(22px,calc((100% - 940px - 270px)/2))}} /* leave room for the readnav dock */
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  header{border-bottom:1px solid var(--line);padding:44px 0 30px;background:var(--bg2)}
+  h1{font-size:clamp(28px,5vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+  .subtitle{margin-top:12px;font-size:17px;color:var(--muted);max-width:42em}
+  nav{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{font-size:13.5px;color:var(--fg);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 13px;line-height:1.6}
+  nav a:hover{border-color:var(--accent);text-decoration:none}
+
+  main{padding:40px 0 80px}
+  section{margin-bottom:60px;scroll-margin-top:14px}
+  h2{font-size:24px;font-weight:750;line-height:1.35;margin-bottom:10px;text-wrap:balance}
+  h2 .n{font-family:var(--mono);color:var(--accent);font-size:15px;margin-right:10px;vertical-align:2px}
+  p{margin-bottom:12px;max-width:42em}
+  strong{color:#fff}
+  ul{margin:0 0 14px 22px;max-width:42em}
+  li{margin-bottom:6px}
+  .notes{color:#c9d1d9;font-size:15px}
+  .notes li::marker{color:var(--dim)}
+  code{font-family:var(--mono);font-size:.9em;color:var(--yellow)}
+
+  figure{margin:22px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+  .svgwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){.svgwrap svg{min-width:640px}}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px;line-height:1.6}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .role{display:inline-block;font-size:12.5px;border-radius:999px;padding:1px 10px;border:1px solid;white-space:nowrap}
+  .role.p{color:var(--yellow);border-color:#6b5d1c}
+  .role.s{color:#58c4dd;border-color:#1f5261}
+  .role.w{color:#b9a3ff;border-color:#4a3f78}
+  .role.q{color:#5cd0b3;border-color:#22584b}
+  .yes{color:var(--green)} .no{color:var(--muted)}
+  .fx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:720px){.fx{grid-template-columns:1fr}}
+  .fx>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+  .fx h4{font-size:15.5px;margin-bottom:8px}
+  .fx .arc h4{color:#b9a3ff} .fx .lin h4{color:#e6edf3}
+  .fx dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px;line-height:1.7}
+  .fx dt{color:var(--muted);white-space:nowrap}
+  .fx dd{margin:0;min-width:0}
+  .m{font-family:'Times New Roman','Noto Serif TC',serif;font-size:1.08em;white-space:nowrap;color:#fff}
+  .m i{font-style:italic}
+  .why{font-size:14px;color:#c9d1d9;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .sym{font-size:14.5px;color:#c9d1d9}
+  h3{font-size:18px;font-weight:700;margin:28px 0 8px}
+  .tldr{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:10px;padding:14px 18px 14px 38px;margin:0 0 50px;max-width:46em}
+  .tldr li{margin-bottom:4px}
+  .meta{margin-top:10px;font-size:14px;color:var(--dim)}
+  ol.alg{font-family:var(--mono);font-size:13.5px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 46px;max-width:none;margin:14px 0}
+  ol.alg li{margin-bottom:6px;line-height:1.6}
+  ol.alg .c{font-family:var(--sans);color:var(--muted);font-size:13.5px;display:block}
+  .g{color:#fc6255}
+  footer{border-top:1px solid var(--line);padding:22px 0 50px;color:var(--dim);font-size:13.5px}
+  footer p{max-width:46em}
+  .orig{background:var(--bg2);border:1px dashed var(--line);border-radius:10px;padding:10px 16px;margin:14px 0 18px;font-size:14.5px;color:#c9d1d9;max-width:46em}
+  .orig strong{color:var(--muted);font-weight:600;margin-right:6px}
+  .chk{font-size:14.5px;color:#c9d1d9}
+  .chk li{margin-bottom:8px}
+  @media(max-width:640px){.dd .svgwrap::before{content:'← 圖可以左右滑動 →';display:block;font-size:12.5px;color:var(--muted);margin:0 4px 6px}}
+  .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:4px;color:var(--muted);vertical-align:1px}
+  ol.der{font-size:15px;color:#c9d1d9;margin:0 0 14px 22px;max-width:44em}
+  ol.der li{margin-bottom:8px}
+</style>
+<link rel="stylesheet" href="dd.css">
+</head>
+<body>
+<header><div class="wrap">
+  <h1>ExTra 論文圖解：「只靠相機」教 VLA 用力</h1>
+  <p class="subtitle">機器人手臂移到了插座前，卻插不進去——因為它只學了「往哪走」，沒學「壓多深」。這篇論文發現，力其實早就記在示範資料裡。標題說「只靠相機」，意思是 ExTra 不另外讀取專用力／力矩感測器。VLA 根據相機畫面、語言指令與機器人狀態規劃動作；外力矩估計器只用關節運動與控制器已有的馬達訊號，估計環境施加的外力矩。九段動畫，每段講一件事；按「下一步」，或拖動圖上的元件。</p>
+  <p class="meta">Wenrui Xie、Ziyu Wan（共同第一作者）、Jialong Li、Davide Tateo、Maj Stenmark、Lin Zhao、Volker Krueger（Lund University、National University of Singapore）。arXiv 2026-12-15。<a href="https://arxiv.org/abs/2612.24864v1">arXiv 2612.24864</a>｜<a href="https://arxiv.org/html/2612.24864v1">HTML 全文</a>｜論文未附專案頁或程式碼連結（本站 2026-12-22 查）</p>
+  <nav aria-label="章節">
+    <a href="#reach">問題</a>
+    <a href="#spring">彈簧</a>
+    <a href="#labels">兩種標籤</a>
+    <a href="#extra">ExTra 架構</a>
+    <a href="#torque">估外力</a>
+    <a href="#signal">估得夠好嗎</a>
+    <a href="#results">結果</a>
+    <a href="#cfr">學回多少力</a>
+    <a href="#stats">證據強弱</a>
+    <a href="#limits">限制與核對</a>
+    <a href="#table">總表</a>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<ul class="tldr">
+  <li><strong>問題：</strong>VLA（視覺－語言－動作模型）很會「移到哪裡」，但插插頭、插 USB、按按鈕，還要「壓多大力」。常見的解法是加裝力感測器，把讀數餵給模型。</li>
+  <li><strong>關鍵觀察：</strong>柔順控制的手臂像一根彈簧。示範時要用力，操作員就得把指令下到手臂到不了的地方；「指令位置 − 實際到達位置」這段接觸偏移，大小 ≈ 外力矩大小 ÷ 剛度（方向相反）。力早就記在示範資料裡。</li>
+  <li><strong>做法 ExTra：</strong>VLA 只學「到達位置」（往哪走）；一個小殘差網路（iiwa 單臂約 102 萬參數），讀從關節運動和馬達訊號估出來的外力矩，補上偏移（壓多深）。不讀專用力感測器、不改 VLA 架構。</li>
+  <li><strong>結果：</strong>KUKA iiwa 四個任務各 20 次，π<sub>0.5</sub> 從 40%（32/80）升到 85%（68/80）；另外兩種會讀力的 VLA 也提升；換到不同控制器的 UR5e，π<sub>0.5</sub> 也明顯提升，另兩種 VLA 方向一致但未達顯著。每格只有 20 次，多數單一任務的比較未達顯著（第 9 節）。</li>
+</ul>
+
+<section id="reach">
+  <h2><span class="n num">1</span>為什麼 VLA 碰到了，卻按不下去？</h2>
+  <p>預訓練的 VLA 已經很會「看圖找位置」。但插插頭、插 USB、按按鈕這類任務，能不能成功還取決於「壓多大力」。常見的補救是加腕上力／力矩感測器或觸覺皮膚，把讀數當成額外的輸入；這會增加每台機器人的硬體成本，新的輸入也可能干擾預訓練模型原本學到的能力。</p>
+  <figure><div class="dd" data-dd="reach" data-h="430" data-title="指令位置與到達位置：示範時和 VLA 自己做時的差別"></div></figure>
+  <ul class="notes">
+    <li>示範資料用 VR 手把遙控收集，每一步同時記下兩個關節位置：這一步送出的「指令」和下一步量到的「實際到達位置」。</li>
+    <li>這段差距在前人研究中叫 command–reach disparity。已有研究發現，把 ACT 或 π<sub>0.5</sub> 改用到達位置訓練，接觸類任務會明顯變差。</li>
+    <li>動畫是按鈕的側面示意；實際的動作是 iiwa 7 個（UR5e 6 個）關節的角度。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文<a href="https://arxiv.org/html/2612.24864v1#S0.F1">圖 1(a)</a>是概念圖；<a href="https://arxiv.org/html/2612.24864v1#S4.F4">圖 4</a>每一列最右邊是沒有殘差時的失敗畫面，插頭停在插座口沒插到底（放大框）。</p>
+</section>
+
+<section id="spring">
+  <h2><span class="n num">2</span>柔順的手臂，像一根彈簧</h2>
+  <p>論文的兩種機器人都用「柔順控制」：KUKA iiwa 用關節阻抗控制，UR5e 用關節導納控制。兩種做法在接觸、手臂幾乎不動的時候，表現都像一根彈簧：被推開多少，就用多大的力頂回去。</p>
+  <figure><div class="dd" data-dd="spring" data-h="440" data-title="指令與到達的差距就是彈簧的伸長量"></div></figure>
+  <p>論文的推導只有三步（第 3.1 節）：</p>
+  <ol class="der">
+    <li>式 (1)：接觸偏移 <span class="m">Δ<sub><i>t</i>+1</sub> = <i>q</i><sup>c</sup><sub><i>t</i></sub> − <i>q</i><sub><i>t</i>+1</sub></span>，也就是這一步的指令減掉下一步實際到的位置。</li>
+    <li>式 (2)：<span class="m">Δ<sub><i>t</i>+1</sub> = <i>e</i><sub><i>t</i>+1</sub> + (<i>q</i><sup>c</sup><sub><i>t</i></sub> − <i>q</i><sup>c</sup><sub><i>t</i>+1</sub>)</span>，其中 <i>e</i> = 指令 − 到達，是控制器當下的偏差；第二項是指令從這一步到下一步的變化。接觸時指令通常幾乎不動，所以 Δ ≈ <i>e</i>；但按壓時指令若還在動，第二項就不能忽略。</li>
+    <li>式 (3)(4)：準靜態時，外力矩和控制器的回復力 <i>K e</i> 平衡，得到 <span class="m">Δ ≈ −<i>K</i><sup>−1</sup> τ<sub>ext</sub></span>：τ<sub>ext</sub> 是環境施加在手臂上的外力矩，負號表示兩者方向相反。偏移的大小就是外力矩大小的代理。</li>
+  </ol>
+  <ul class="notes">
+    <li>兩種機器人都設關節剛度 <i>K</i> = 1000 Nm/rad，所以每差 1 mrad 大約對應 1 Nm（本站換算）。以附錄圖 B.1(a) 這段 iiwa A4 插頭示範為例，接觸時偏移的絕對值最大約 28 mrad（本站讀圖，只是這一段，不是所有示範的最大值）。</li>
+    <li>表 B.1 的數字是近端關節、接觸影格的未中心化 R²(Δ)，直接用設定的剛度、不另外擬合比例；1 是完全吻合。按鈕只解釋 70%：論文說按壓時指令本身還在動（式 (2) 的第二項不能忽略）。</li>
+    <li>UR5e 的導納控制先依外力算出一個位移 ξ（<i>D</i>ξ̇ + <i>K</i>ξ = τ<sub>ext</sub>），再讓手臂追「指令＋ξ」；穩定後和彈簧一樣，但 ξ 跟上外力要時間，所以只解釋 74～78%。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>附錄<a href="https://arxiv.org/html/2612.24864v1#A2.F1">圖 B.1</a>：(a)(b)(d)(e) 是 iiwa（關節 A4）和 UR5e（關節 J2）各兩段插頭示範，畫出偏移和用 −<i>K</i><sup>−1</sup>τ 預測的值，陰影是持續接觸的時段；(c)(f) 是所有接觸影格的散佈圖，虛線是完全吻合。數字在<a href="https://arxiv.org/html/2612.24864v1#A2.T1">表 B.1</a>。</p>
+</section>
+
+<section id="labels">
+  <h2><span class="n num">3</span>兩種動作標籤，各缺一半</h2>
+  <p>既然偏移記錄了力，VLA 該學哪一個位置？論文在三個單臂任務上，把三種 VLA 的四種配置（FACT 有 Joint 與 Wrench 兩種力的輸入方式）各用兩種標籤訓練，其他條件都相同。</p>
+  <figure><div class="dd" data-dd="labels" data-h="440" data-title="到達標籤、指令標籤，以及接上殘差後的成功次數"></div></figure>
+  <ul class="notes">
+    <li>論文表中，「到達位置」標籤寫作 Next，「指令位置」標籤寫作 Cmd。</li>
+    <li>TA-VLA 和 FACT 是「會讀力」的 VLA：TA-VLA 從馬達電流取得關節力矩，加入力矩 token、時間歷史和輔助預測目標；FACT 以力為條件產生動作；兩者都由論文重新實作（TA-VLA 保留原作釋出的 π<sub>0</sub> 骨幹）。表 2 裡它們讀的是 iiwa 感測器量到的外部關節力矩（FACT (Wrench) 讀由它換算的末端力與力矩，即 wrench）。</li>
+    <li>論文的結論：讀到力，補不回標籤裡缺的偏移；把偏移放進標籤，又和移動混在一起。第 4 步的 81.3% 對 55.0%，是相同的殘差架構與訓練方式分別搭配兩種基底的比較。圖中跨任務、跨配置的合計由本站加總。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong><a href="https://arxiv.org/html/2612.24864v1#S4.T2">表 2</a>（Cmd 對 Next）和<a href="https://arxiv.org/html/2612.24864v1#S4.T3">表 3</a>（Next 無殘差、Next＋殘差、Cmd＋殘差）。</p>
+</section>
+
+<section id="extra">
+  <h2><span class="n num">4</span>ExTra 怎麼拆？</h2>
+  <p>ExTra（External-Torque Residual Adaptation）是「兩個模型、各學一件事」：VLA 從影像學移動，小網路從外力矩學偏移，兩者相加後送給柔順控制器。</p>
+  <figure><div class="dd" data-dd="extra" data-h="470" data-title="ExTra 的資料流"></div></figure>
+  <div class="fx">
+    <div class="lin"><h4>VLA 基底：往哪走</h4>
+      <dl>
+        <dt>輸入</dt><dd>場景相機＋每隻手臂的手腕相機、語言指令、機器人狀態</dd>
+        <dt>輸出</dt><dd>接下來 50 步的到達位置（動作計畫）</dd>
+        <dt>訓練</dt><dd>用到達位置微調後凍結（單任務：LoRA 30,000 步；四任務共用的 π<sub>0.5</sub> 則是完整微調）</dd>
+        <dt>可換</dt><dd>π<sub>0.5</sub>、TA-VLA、FACT 都試過；後兩者原本的力矩輸入改用估計值</dd>
+      </dl>
+    </div>
+    <div class="arc"><h4>接觸殘差 ρ：壓多深</h4>
+      <dl>
+        <dt>輸入</dt><dd>狀態、最近 31 步的估計外力矩、計畫的前 20 步（相對於目前位置）</dd>
+        <dt>輸出</dt><dd>這 20 步各自的關節偏移，加到計畫上（依附錄 D）</dd>
+        <dt>目標</dt><dd>示範指令 − 凍結 VLA 的預測（式 8）</dd>
+        <dt>大小</dt><dd>多層感知器；以 iiwa 單臂、單任務為例約 102 萬參數，一張 A100 約 4 分鐘訓練完。雙臂拔插頭處理 14 個關節；四任務共用的殘差另讀一個任務編號</dd>
+      </dl>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>和一般「殘差策略」的差別：以往的殘差是修正一個已經會做完整動作的基底，學的是剩下的誤差；ExTra 刻意讓基底只學到達位置，殘差的目標幾乎就是接觸偏移本身。</li>
+    <li>殘差另有一個輔助分支，預測接下來 10 步的外力矩，預測結果再交給輸出層參考（這條路不回傳梯度）；力矩分支讀的是 31 步的歷史，所以網路看得到力矩怎麼變化。輸出層初始化為 0，沒訓練時不改變計畫。</li>
+    <li>附錄表 C.3 拆開殘差的輸出（89 段留出錄製）：使用估計力矩時，接觸偏移是主要的解釋項（係數 0.79～1.02，單獨擬合 R² 0.62～0.83）；VLA 預測誤差那一項係數最多 0.20，單獨擬合 R² 最多 0.03。兩個 R² 是各自單獨擬合，不能相加。不給力矩時（π<sub>0.5</sub>、USB），偏移的 R² 從 0.69 掉到 0.43。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong><a href="https://arxiv.org/html/2612.24864v1#S3.F2">圖 2</a>是整體架構；殘差的逐層大小見附錄<a href="https://arxiv.org/html/2612.24864v1#A4.T1">表 D.1</a>。</p>
+</section>
+
+<section id="torque">
+  <h2><span class="n num">5</span>不讀力感測器，怎麼知道外力？</h2>
+  <p>殘差要知道「環境推回來多少」。ExTra 不讀專用的力／力矩感測器，只用控制器本來就會回報的訊號：關節位置，以及馬達出力（iiwa 是控制器下的力矩指令，UR5e 是馬達電流）。做法是先學會「手臂自己動要花多少力」，再用觀測器把超出這部分的力矩估出來。</p>
+  <figure><div class="dd" data-dd="torque" data-h="430" data-title="動力學模型加動量觀測器估外力矩（示意）"></div></figure>
+  <ul class="notes">
+    <li>動力學模型（式 9）包含剛體的重量與慣性、轉子慣量、驅動增益、黏滯和庫侖摩擦，以及 Maxwell-slip 摩擦——後者描述關節快停下時的遲滯，在準靜態接觸時影響最大。固定 Maxwell-slip 元件的寬度後，模型對待辨識的參數是線性的（式 10），用帶限制的最小平方法擬合。論文的符號約定是「模型算出的力矩 ＝ 馬達出力 ＋ τ<sub>ext</sub>」，所以接觸時馬達多出的那份力矩對應 −τ<sub>ext</sub>；動畫畫的就是 −τ<sub>ext</sub>。</li>
+    <li>擬合用的空中資料：正文寫「約 13 分鐘」，附錄寫 iiwa 12.5 分鐘、UR5e 10.3 分鐘。</li>
+    <li>觀測器（式 11）的估計值是 <span class="m"><i>r</i> = <i>K</i><sub>O</sub>(<i>p</i> − <i>p̂</i>)</span>：<i>p</i> 是量到的廣義動量，<i>p̂</i> 由模型、馬達出力和 <i>r</i> 本身積分而來（回授）。模型準確時，<i>r</i> 以一階響應追向外力矩；模型誤差和雜訊也會進到 <i>r</i>。它不需要把速度再微分成加速度（那會很吵）。論文也指出，直接拿接觸偏移當訊號比較髒：在空中，偏移還混有追蹤延遲、慣性和摩擦。</li>
+    <li>動畫裡的曲線、增益和雜訊大小都是示意，不是論文的資料。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文第 3.4 節的式 (9)–(11)；附錄<a href="https://arxiv.org/html/2612.24864v1#A1.F1">圖 A.1</a>是兩段 iiwa 示範上三種估計器和感測器參考值的實際曲線。</p>
+</section>
+
+<section id="signal">
+  <h2><span class="n num">6</span>估出來的力矩夠用嗎？</h2>
+  <p>兩個問題：估得準不準？殘差改讀估計值，會不會比讀感測器差？</p>
+  <figure><div class="dd" data-dd="signal" data-h="420" data-title="三種估計器的準確度，以及殘差讀不同力矩時的成功率"></div></figure>
+  <ul class="notes">
+    <li>兩種學習式估計器：NEXT（出自 FACTR 2，用 LSTM）和 LETS（學習修正模型動力學），論文用同一份空中資料重新訓練。資料這麼少時，模型式的觀測器最好。</li>
+    <li>iiwa 近端關節（A1–A4）上，觀測器接觸時的比例（增益）是 0.95～1.01，大小幾乎和參考值一致；遠端關節 A5–A7 的增益較低（0.67、0.86、0.50）。</li>
+    <li>UR5e 的參考值是腕上力感測器換算到關節，本身也不完美（例如小讀數會被歸零，見圖 B.1 說明）。報告 Nm 用的共同比例，是用這些評估示範的接觸參考值校準的；換一種比例換算方式，觀測器仍是最好（空中 RMS 1.50 Nm、誤判 27.7%）。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>附錄<a href="https://arxiv.org/html/2612.24864v1#A1.T1">表 A.1</a>（摘要）與表 A.2、A.3（逐關節）；成功率在<a href="https://arxiv.org/html/2612.24864v1#S4.T4">表 4</a>。</p>
+</section>
+
+<section id="results">
+  <h2><span class="n num">7</span>結果：每格 20 次</h2>
+  <p>四個任務：插插頭、插 USB、按按鈕，以及雙臂拔插頭（一隻手臂扶住延長線，另一隻把插頭拔出）。每個任務、每台機器人各 60 次示範；測試時物體隨機擺在 30 × 20 cm 範圍內，每格是一個訓練好的策略試 20 次。另外在 UR5e（不同的控制器、沒有關節力矩感測器）重做插頭和按鈕。切換上方的機器人和 VLA。</p>
+  <figure><div class="dd" data-dd="results" data-h="440" data-title="論文表 1：各任務成功率與 95% 信賴區間"></div></figure>
+  <ul class="notes">
+    <li>「指令訓練」是原本的做法：VLA 直接學指令位置。基線各自讀的力訊號不同（見下表），所有 ExTra 版本讀的都是估計外力矩。</li>
+  </ul>
+  <div class="tablewrap"><table>
+    <thead><tr><th>配置</th><th>指令訓練基線讀的訊號</th><th>加 ExTra 後</th></tr></thead>
+    <tbody>
+      <tr><td>π<sub>0.5</sub></td><td>不讀力</td><td>估計外力矩只進殘差</td></tr>
+      <tr><td>TA-VLA，iiwa</td><td>關節力矩感測器算出的外部關節力矩</td><td>估計外力矩</td></tr>
+      <tr><td>TA-VLA，UR5e</td><td>馬達電流（和原作相同）</td><td>估計外力矩</td></tr>
+      <tr><td>FACT (Joint)，iiwa</td><td>感測器外部關節力矩</td><td>估計外力矩</td></tr>
+      <tr><td>FACT (Wrench)，iiwa</td><td>由感測器外部關節力矩換算的末端力與力矩（wrench）</td><td>由估計外力矩換算的末端力與力矩</td></tr>
+      <tr><td>FACT (Wrench)，UR5e</td><td>腕上力／力矩感測器（和原作相同）</td><td>由估計外力矩換算的末端力與力矩</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="notes">
+    <li>共用 π<sub>0.5</sub>：一個 π<sub>0.5</sub> 同時在四個任務上完整微調。基線是用指令位置訓練的版本；ExTra 用的是同樣做法、改用到達位置訓練的版本，再接每個任務各自的殘差，或四個任務共用一個殘差（多讀一個任務編號）。</li>
+    <li>論文附錄的整體檢定：π<sub>0.5</sub> 加 ExTra 對原本，四任務合併 p = 4.9×10<sup>−9</sup>；依任務分層的 Cochran–Mantel–Haenszel 檢定 p = 1.4×10<sup>−8</sup>。本站重算一致（CMH 需含連續性校正）。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong><a href="https://arxiv.org/html/2612.24864v1#S4.T1">表 1</a>是全部數字；<a href="https://arxiv.org/html/2612.24864v1#S4.F3">圖 3</a>是兩套實驗平台；<a href="https://arxiv.org/html/2612.24864v1#S4.F4">圖 4</a>和附錄<a href="https://arxiv.org/html/2612.24864v1#A4.F1">圖 D.1</a>是實機畫面。</p>
+</section>
+
+<section id="cfr">
+  <h2><span class="n num">8</span>殘差真的學到「力」了嗎？</h2>
+  <p>成功率只說「成不成」。為了看殘差有沒有真的補回偏移，論文定義了一個離線指標：接觸力恢復率（CFR）。</p>
+  <figure><div class="dd" data-dd="cfr" data-h="440" data-title="接觸力恢復率：定義與論文的數值"></div></figure>
+  <ul class="notes">
+    <li>這是離線計算（teacher forcing）：餵模型示範時的觀測，看它會下什麼指令，不是實機執行。</li>
+    <li>CFR 是沿示範偏移方向的投影係數，看不到垂直方向的誤差，所以論文同時報告指令的 RMS 誤差（下一條）。表 C.1 是 π<sub>0.5</sub>、一個殘差種子的結果；附錄另外報告三個種子時，2 段留出 USB 示範的 CFR 是 0.77～0.86。</li>
+    <li>接觸中的指令誤差：到達版 VLA 6.4～9.7 mrad；加上殘差後，驗證集 2.1～2.8 mrad，留出資料 5.4～5.8 mrad。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>附錄<a href="https://arxiv.org/html/2612.24864v1#A2.T2">表 C.1</a>（CFR 與誤差）、<a href="https://arxiv.org/html/2612.24864v1#A3.T3">表 C.3</a>（殘差輸出的拆解）；CFR 定義是附錄式 (D.1)。</p>
+</section>
+
+<section id="stats">
+  <h2><span class="n num">9</span>證據有多強？</h2>
+  <p>本節是本站加的統計說明，不是論文的內容。論文附錄報告的是整體檢定（合併次數的 Fisher，和依任務分層的 CMH）；這裡把每一格拆開來看，看看 20 次的實驗能說到什麼程度。</p>
+  <figure><div class="dd" data-dd="stats" data-h="440" data-title="信賴區間、逐格檢定與小差距的解讀"></div></figure>
+  <ul class="notes">
+    <li>第 9 節動畫各格顯示的原始 p 值，都是各比較分開計算、未校正的雙尾 Fisher 精確檢定。另將 22 個單一任務比較視為一組做 Holm 校正，仍顯著的只剩 π<sub>0.5</sub> 在 iiwa 的 USB（校正後 p = 0.00028）和拔插頭（0.0051）。信賴區間只表示估計精度，差異要看檢定，不能看兩個區間是否重疊。</li>
+    <li>這不是說 ExTra 沒效：π<sub>0.5</sub> 的整體效果非常明確（32/80 → 68/80），22 個單一任務比較也全部朝同一個方向。要說的是：多數單一任務比較的證據有限，部分提升（例如 π<sub>0.5</sub> 的 USB、拔插頭）即使校正後仍有明確支持；UR5e 上 TA-VLA、FACT (Wrench) 較小的提升則未達顯著。22 個同方向的結果也不等於 22 次獨立的重複驗證。</li>
+  </ul>
+</section>
+
+<section id="limits">
+  <h2><span class="n num">10</span>限制，以及本站核對到的地方</h2>
+  <h3>論文自己提到的限制</h3>
+  <ul>
+    <li><strong>只認得訓練過的任務：</strong>共用殘差讀的是任務的 one-hot 編號，沒在新任務上測過；作者建議之後改用語言指令當條件。</li>
+    <li><strong>還沒跨機器人：</strong>一個殘差能否同時用在運動學、控制器都不同的手臂上（例如 iiwa 和 UR5e），還沒試。</li>
+    <li><strong>兩階段訓練：</strong>VLA 和殘差分開訓練；聯合訓練、各學各的目標，可能更容易擴展到很多任務。</li>
+  </ul>
+  <h3>本站的觀察</h3>
+  <ul>
+    <li><strong>「不用力感測器」指的是 ExTra 不讀專用力感測器。</strong>兩種機器人其實都有力感測器：iiwa 的關節有力矩感測器，UR5e 腕上有力感測器。論文用它們當比較基線的輸入、當估計器的參考答案，CFR 的「接觸中」也用感測器判定；ExTra 自己不讀它們。iiwa 的關節阻抗控制由廠商控制器提供，論文沒有說明它內部是否用到關節力矩感測器。論文確認 UR5e 沒有關節力矩感測器，ExTra 策略也不讀它的腕上感測器；但 UR5e 導納控制底層取得外力的訊號路徑，論文沒有完整交代。</li>
+    <li><strong>前提是柔順控制，而且要同時記下兩種位置：</strong>偏移大小 ≈ 外力矩大小 ÷ 剛度，靠的是控制器像彈簧。論文的說法是「任何記錄指令與到達位置的柔順位置控制手臂」都能用；純位置控制、剛度很高的手臂沒有測。</li>
+    <li><strong>UR5e 的估計很吵：</strong>離線評估時，39.8% 的無接觸樣本被判成接觸（估計器指標，不是策略的誤觸發率），ExTra 在 UR5e 上仍有提升，但雜訊對殘差的影響沒有單獨分析。</li>
+    <li><strong>試驗次數少：</strong>每格一個訓練種子、試 20 次；多數單一任務的比較未達顯著（第 9 節）。</li>
+    <li><strong>任務範圍：</strong>插、按、拔，主要沿一個方向施力；物體擺放範圍和示範相同（30 × 20 cm）。擦拭、研磨這類需要持續控制力大小與方向的任務沒有測。</li>
+  </ul>
+  <h3>數字核對（本站）</h3>
+  <ul class="chk">
+    <li><strong>重算一致：</strong>表 1–4 的所有平均、表 2 的 123/240 與 9/240、表 3 的 81.3% 與 55.0%，以及附錄的四個 p 值（4.9×10<sup>−9</sup>、1.4×10<sup>−8</sup>、6.6×10<sup>−35</sup>、0.64），本站從表中次數重算都一致。</li>
+    <li><strong>殘差看幾步計畫：</strong>正文說殘差讀、修正整個 50 步計畫（輸出 <i>H</i> × <i>J</i>，<i>H</i> = 50）；附錄 D 和表 D.1 說只讀、修正前 20 步。本站用表 D.1 的層數重算參數量：20 步得到 1,020,274 個（UR5e 1,003,508 個），和論文寫的完全一致；若是 50 步會是 1,154,884 個。本站依附錄與參數量判斷，實作是 20 步，正文的寫法不精確；第 4 節的架構圖依附錄 D 畫。</li>
+    <li><strong>空中資料長度：</strong>方法一節寫「約 13 分鐘」，實驗與附錄寫 iiwa 12.5 分鐘、UR5e 10.3 分鐘。</li>
+    <li><strong>表 2 與表 3 的「到達版、無殘差」不同：</strong>TA-VLA 在表 2 是 0/0/0、表 3 是 1/2/0；FACT (Joint) 是 2/0/0 和 2/2/0（插頭/USB/按鈕）。表 3 註明所有力矩輸入改用估計值，所以是不同的試驗，不是筆誤。</li>
+    <li><strong>「UR5e 上也提升了同樣的 VLA」：</strong>π<sub>0.5</sub> 在 UR5e 的提升達顯著（17/40 → 33/40，p &lt; 0.001）；TA-VLA（25/40 → 33/40，p = 0.078）和 FACT (Wrench)（31/40 → 36/40，p = 0.225）未達顯著（本站重算）。方向一致，但證據較弱。</li>
+    <li><strong>「共用殘差稍好」：</strong>77.5% 對 76.3% 是 62 對 61 次（80 次中），差 1 次。</li>
+    <li><strong>「估計和感測器表現相近」：</strong>50/60 對 47/60，p = 0.64；這是沒測到差別，不是等效檢定。</li>
+  </ul>
+</section>
+
+<section id="table">
+  <h2><span class="n num">11</span>一張表總結</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>部分</th><th>做什麼</th><th>論文的實作</th><th>關鍵數字</th></tr></thead>
+    <tbody>
+      <tr><td>示範資料</td><td>同時記下指令與實際到達位置</td><td>VR 手把遙控，每個任務 60 次示範</td><td>偏移大小 ≈ 外力矩大小 ÷ <i>K</i>（方向相反）；<i>K</i> = 1000 Nm/rad</td></tr>
+      <tr><td>VLA 基底</td><td>往哪走</td><td>π<sub>0.5</sub>（也試 TA-VLA、FACT），用到達位置微調後凍結</td><td>50 步計畫，殘差修正前 20 步（附錄 D），執行前 10 步，每秒 15 步</td></tr>
+      <tr><td>外力矩估計器</td><td>不讀專用力感測器，估計外力矩</td><td>關節運動＋馬達訊號，動力學模型＋廣義動量觀測器，每秒 100 次</td><td>空中資料 12.5／10.3 分鐘；iiwa 空中雜訊 0.26 Nm</td></tr>
+      <tr><td>接觸殘差 ρ</td><td>壓多深</td><td>多層感知器，讀狀態、31 步外力矩、計畫前 20 步</td><td>iiwa 單臂單任務約 102 萬參數；約 4 分鐘訓練</td></tr>
+      <tr><td>實機結果</td><td>成功率</td><td>KUKA iiwa 四任務、UR5e 兩任務，每格 20 次</td><td>π<sub>0.5</sub> 40% → 85%；UR5e 42.5% → 82.5%</td></tr>
+      <tr><td>消融</td><td>哪一部分是關鍵</td><td>標籤、殘差接的基底、力矩來源</td><td>到達標籤 9/240；殘差接到達版 81.3%、接指令版 55.0%；估計 83.3%、感測器 78.3%</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>內容依 arXiv 2612.24864v1 的 LaTeX 原始檔與 PDF 整理（2026-12-22 讀取）。論文以 arXiv 非專屬授權發布，本頁九段動畫皆為本站自繪，未使用論文的原圖或表格圖片。動畫裡標「示意」的場景、曲線和數字是為了說明而畫的，不是論文的結果；標「本站」的是本站的計算或解讀。 · <a href="../index.html">← 回 Research 首頁</a></p>
+</div></footer>
+
+<script src="lib.js"></script>
+<script src="../assets/readnav.js" defer></script>
+<script src="widgets/w_reach.js"></script>
+<script src="widgets/w_spring.js"></script>
+<script src="widgets/w_labels.js"></script>
+<script src="widgets/w_extra.js"></script>
+<script src="widgets/w_torque.js"></script>
+<script src="widgets/w_signal.js"></script>
+<script src="widgets/w_results.js"></script>
+<script src="widgets/w_cfr.js"></script>
+<script src="widgets/w_stats.js"></script>
+</body>
+</html>

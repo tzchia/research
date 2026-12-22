@@ -38,6 +38,8 @@
 
 | 分類 | 頁面 | 一句話 |
 |---|---|---|
+| Robotics · Paper | [Ego2Contact：從第一人稱影片「猜」出觸覺](https://tzchia.github.io/research/ego2contact/) | arXiv 2026：人手影片＋觸覺手套訓練觸覺預測器（DINOv2 場景＋WiLoR 手部、交叉注意力、條件流匹配），以 21×21、16 區共用格子對應手套與機器人手。模擬 RL 44.4% → 48.5%、真機後訓練 27.5% → 45.0%；本站重算 Clopper–Pearson／Fisher／分層檢定與檢定力，並指出「12 區」計數、部署時仍讀手套等限制。九段互動動畫。 |
+| Robotics · Paper | [ExTra：「只靠相機」教 VLA 用力](https://tzchia.github.io/research/extra-vla/) | arXiv 2026（Camera is All You Need）：柔順手臂上「指令 − 到達」的偏移記著接觸力；VLA 只學到達位置，小殘差讀估計外力矩補回偏移，不讀專用力感測器。iiwa 四任務 π0.5 40% → 85%；本站重算 Fisher／CMH／Holm，22 個單一任務比較 7 個未校正顯著、校正後剩 2 個；正文 H = 50 與附錄 20 步不一致的核對。九段互動動畫。 |
 | Robotics · Paper | [SensorPerch：讓機器人把感測器「放」到需要的地方](https://tzchia.github.io/research/sensorperch/) | RA-L 2026：機器人自己裝卸的無線感測器平台（真空吸盤＋磁吸、兩軸雲台），重建場景後三輪抽樣（共 200 個候選）、以 VLM 或 DINOv2 最大 cos 打分選位置。8 個任務各 20 次，和人工最佳位置沒有顯著差異；本站重算 Fisher 檢定，指出圖 6 四處星號不一致與 n = 20 的檢定力限制。九段互動動畫。 |
 | Robotics · Paper | [GRITS：會怕灑的 diffusion policy](https://tzchia.github.io/research/grits/) | ICRA 2026：模擬訓練的灑出預測器在去雜訊後段以梯度引導舀食物軌跡，policy 不重訓；10 種未見食物成功 82%、灑出 4%（DP 48%／45%），舀空 10→14%；7 段互動動畫＋Algorithm 1 逐行解說；查證論文內 8% vs 17% 矛盾 |
 | Robotics · Survey | [機器人怎麼「知道」自己在做什麼？本體論與可靠的自主機器人](https://tzchia.github.io/research/ontology-robot-autonomy/) | Aguado 等（Front. Robot. AI 2024）系統性綜述：20 個用本體論支援自主機器人的框架，依八種能力比較（推理 20/20、學習 3/20）；本站補上本體論入門、應變模式比較、CORA／SUMO 定義料理感知 benchmark 的示範與查證筆記 |

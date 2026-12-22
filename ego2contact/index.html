@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ego2Contact 論文圖解</title>
+<meta name="description" content="Ego2Contact 論文（arXiv 2610.22932）的中文動畫圖解：從人的第一人稱影片預測雙手觸覺，用共用的 21×21 手掌格子接到模擬 Shadow 手和真機器人手上，再當作策略的觸覺輸入。含預測器架構、流匹配玩具、解剖區對應、實驗結果、統計重算與數字核對。">
+<style>
+  /* layout: one reading column (max 940px); each section = a question, 2–3 plain sentences, one steppable figure, a short note list */
+  :root{
+    --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330; --line:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --accent:#58c4dd; --yellow:#f4d345; --green:#83c167;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.8;font-size:16px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 22px}
+  @media(min-width:1280px) and (max-width:1520px){.wrap{margin-left:max(22px,calc((100% - 940px - 270px)/2))}} /* leave room for the readnav dock */
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  header{border-bottom:1px solid var(--line);padding:44px 0 30px;background:var(--bg2)}
+  h1{font-size:clamp(28px,5vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+  .subtitle{margin-top:12px;font-size:17px;color:var(--muted);max-width:42em}
+  nav{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{font-size:13.5px;color:var(--fg);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 13px;line-height:1.6}
+  nav a:hover{border-color:var(--accent);text-decoration:none}
+
+  main{padding:40px 0 80px}
+  section{margin-bottom:60px;scroll-margin-top:14px}
+  h2{font-size:24px;font-weight:750;line-height:1.35;margin-bottom:10px;text-wrap:balance}
+  h2 .n{font-family:var(--mono);color:var(--accent);font-size:15px;margin-right:10px;vertical-align:2px}
+  p{margin-bottom:12px;max-width:42em}
+  strong{color:#fff}
+  ul{margin:0 0 14px 22px;max-width:42em}
+  li{margin-bottom:6px}
+  .notes{color:#c9d1d9;font-size:15px}
+  .notes li::marker{color:var(--dim)}
+  code{font-family:var(--mono);font-size:.9em;color:var(--yellow)}
+
+  figure{margin:22px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+  .svgwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){.svgwrap svg{min-width:640px}}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px;line-height:1.6}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .role{display:inline-block;font-size:12.5px;border-radius:999px;padding:1px 10px;border:1px solid;white-space:nowrap}
+  .role.p{color:var(--yellow);border-color:#6b5d1c}
+  .role.s{color:#58c4dd;border-color:#1f5261}
+  .role.w{color:#b9a3ff;border-color:#4a3f78}
+  .role.q{color:#5cd0b3;border-color:#22584b}
+  .yes{color:var(--green)} .no{color:var(--muted)}
+  .fx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:720px){.fx{grid-template-columns:1fr}}
+  .fx>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+  .fx h4{font-size:15.5px;margin-bottom:8px}
+  .fx .arc h4{color:#b9a3ff} .fx .lin h4{color:#e6edf3}
+  .fx dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px;line-height:1.7}
+  .fx dt{color:var(--muted);white-space:nowrap}
+  .fx dd{margin:0;min-width:0}
+  .m{font-family:'Times New Roman','Noto Serif TC',serif;font-size:1.08em;white-space:nowrap;color:#fff}
+  .m i{font-style:italic}
+  .why{font-size:14px;color:#c9d1d9;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .sym{font-size:14.5px;color:#c9d1d9}
+  h3{font-size:18px;font-weight:700;margin:28px 0 8px}
+  .tldr{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:10px;padding:14px 18px 14px 38px;margin:0 0 50px;max-width:46em}
+  .tldr li{margin-bottom:4px}
+  .meta{margin-top:10px;font-size:14px;color:var(--dim)}
+  ol.alg{font-family:var(--mono);font-size:13.5px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 46px;max-width:none;margin:14px 0}
+  ol.alg li{margin-bottom:6px;line-height:1.6}
+  ol.alg .c{font-family:var(--sans);color:var(--muted);font-size:13.5px;display:block}
+  .g{color:#fc6255}
+  footer{border-top:1px solid var(--line);padding:22px 0 50px;color:var(--dim);font-size:13.5px}
+  footer p{max-width:46em}
+  .orig{background:var(--bg2);border:1px dashed var(--line);border-radius:10px;padding:10px 16px;margin:14px 0 18px;font-size:14.5px;color:#c9d1d9;max-width:46em}
+  .orig strong{color:var(--muted);font-weight:600;margin-right:6px}
+  .chk{font-size:14.5px;color:#c9d1d9}
+  .chk li{margin-bottom:8px}
+  @media(max-width:640px){.dd .svgwrap::before{content:'← 圖可以左右滑動 →';display:block;font-size:12.5px;color:var(--muted);margin:0 4px 6px}}
+  .figsum{display:none;font-size:14.5px;color:#c9d1d9;background:var(--bg2);border-left:3px solid var(--line);padding:6px 12px;margin:-6px 0 16px}
+  @media(max-width:640px){.figsum{display:block}}
+  .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:4px;color:var(--muted);vertical-align:1px}
+</style>
+<link rel="stylesheet" href="dd.css">
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Ego2Contact 論文圖解：從人的第一人稱影片「猜」出觸覺，再交給機器人用</h1>
+  <p class="subtitle">機器人的觸覺資料很難收，人拍的影片卻很多，只是多半沒有同步的觸覺紀錄。這篇論文訓練一個「看影片猜觸覺」的模型，再透過一張共用的手掌格子，把它接到不同的機器人手上。九段動畫，每段講一件事；按「下一步」，或拖動圖上的滑桿。</p>
+  <p class="meta">Qianqian Yang、Dayou Li、Bangya Liu 等 14 位作者（CMU、Texas A&amp;M、UW-Madison、UT Austin）。arXiv 2610.22932（v2，2026-11-28）。<a href="https://arxiv.org/abs/2610.22932v2">arXiv 摘要頁</a>｜<a href="https://arxiv.org/html/2610.22932v2">HTML 全文</a>｜<a href="https://arxiv.org/pdf/2610.22932v2">PDF</a></p>
+  <nav aria-label="章節">
+    <a href="#why">問題</a>
+    <a href="#ambig">畫面的模糊</a>
+    <a href="#arch">預測器</a>
+    <a href="#flow">流匹配</a>
+    <a href="#grid">共用格子</a>
+    <a href="#map">兩個方向的對應</a>
+    <a href="#pred">預測準不準</a>
+    <a href="#sim">模擬手</a>
+    <a href="#real">真機器人</a>
+    <a href="#limits">限制與核對</a>
+    <a href="#table">總表</a>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<ul class="tldr">
+  <li><strong>問題：</strong>機器人要做需要接觸的精細動作，觸覺很有用，但機器人的觸覺資料又貴又少，而且綁在特定那隻手的形狀和感測器排法上，很難轉到別的手。人拍的第一人稱影片很多，可惜多半沒有同步的觸覺紀錄。</li>
+  <li><strong>做法：</strong>用「影片＋觸覺手套」的人手資料，訓練一個從 8 張畫面預測雙手觸覺圖的模型（場景特徵＋手部特寫，交叉注意力融合，條件流匹配生成）。所有的手共用一張 21×21、分成 16 個解剖區的格子；機器人的感測器先對應到這些區，再微調模型、把預測轉回策略要的格式。</li>
+  <li><strong>結果：</strong>人手資料上，EgoTouch 的 8 項指標贏 7 項、EgoTactile 微調後 4 項都優於姿態版；模擬 Shadow 手上，接觸位置更準。加上預測觸覺後，模擬強化學習的平均成功率 44.4% → 48.5%（4 個種子平均，沒有誤差範圍）；真機器人後訓練 27.5% → 45.0%（每組 40 次，本站重算 Fisher 檢定 p = 0.16）。方向一致，但兩個實驗的規模都還不足以下定論（第 8、9 節）。</li>
+</ul>
+
+<section id="why">
+  <h2><span class="n num">1</span>為什麼機器人的觸覺資料這麼少？</h2>
+  <p>影像看得到東西在哪，但只靠影像，很難可靠判斷「哪裡在接觸、用了多大的力」。觸覺能補上這一塊，可是機器人的觸覺資料很難大量收集。</p>
+  <figure><div class="dd" data-dd="scarce" data-h="420" data-title="三種資料來源與論文的想法"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>機器人觸覺資料貴，又綁在特定的手上；人的第一人稱影片多，但多半沒有同步觸覺。論文用手套資料訓練「看影片猜觸覺」的預測器，替其他影片補上觸覺。</p>
+  <ul class="notes">
+    <li>論文舉的人手資料集：配對手部姿態的影片資料，以及配對整隻手壓力的觸覺手套資料（例如 TouchAnything 提出的 EgoTouch，以及另一個資料集 EgoTactile）。</li>
+    <li>和過去做法的差別：只在人手上評估的預測器，沒有接到機器人策略；只在機器人上預測觸覺的方法（例如 TacImag、TouchWorld）仍需要機器人的配對資料或實測觸覺輸入；把人手觸覺先驗轉給機器人的方法（例如 VTDexManip、H-Tac）則和特定策略架構綁在一起。論文主張把「預測觸覺」和「控制」分開：預測器只輸出明確的觸覺觀測，策略要怎麼用是另一回事。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文圖 1 是整體流程：左邊人手觸覺先驗、中間機器人適應、右邊四個模擬任務和四個真實任務。見 <a href="https://arxiv.org/html/2610.22932v2">arXiv HTML 全文</a>。</p>
+</section>
+
+<section id="ambig">
+  <h2><span class="n num">2</span>只看一張照片，為什麼猜不出力？</h2>
+  <p>論文點出兩個視覺上的難處：接觸區在畫面裡很小，而且同一個手勢在不同階段可以用完全不同的力。</p>
+  <figure><div class="dd" data-dd="ambig" data-h="440" data-title="同一個手勢、不同的力"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>接觸區在畫面裡很小；同一個手勢在不同階段，力可以差很多。所以一次看 8 張畫面（每隔 2 張取一張），再加上手部特寫。</p>
+  <ul class="notes">
+    <li>論文的輸入是一段 8 張的影片，每隔 2 張取一張（T = 8、Δ = 2），預測的是最後一張那一刻雙手的觸覺圖。第一張到最後一張相隔 14 張是本站推算的；論文沒有寫影格速率，所以換不成秒數。</li>
+    <li>動畫裡的手、杯子和力的曲線都是示意，不是論文的資料。</li>
+  </ul>
+</section>
+
+<section id="arch">
+  <h2><span class="n num">3</span>預測器怎麼看影片？</h2>
+  <p>針對上一節的兩個難處，預測器有兩條路：一條看整段畫面的脈絡，一條看手部特寫的細節，最後用交叉注意力合起來，當作生成觸覺圖的條件。</p>
+  <figure><div class="dd" data-dd="arch" data-h="470" data-title="預測器的兩條路與生成器"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>DINOv2 每張畫面 256 個 token，經 3 層時間 Transformer；WiLoR 每隻手 16 個 token；2 層交叉注意力得到條件 c；生成器是 6 區塊的 DiT，每隻手 49 個 token。</p>
+  <ul class="notes">
+    <li>DINOv2 和 WiLoR 都是現成的預訓練模型，訓練時完全凍結；觸覺監督只訓練時間模組、投影、交叉注意力和生成器。</li>
+    <li>人手資料是戴黑色觸覺手套錄的。為了不讓模型把「黑手套」當線索（機器人手不是黑手套），訓練時把手套隨機換成鮮豔顏色，並對手部和背景分別偏移色相。</li>
+    <li>論文另外做了一個「姿態版」對照：生成器的條件改用 3D 手部姿態 token，而不是手部影像特徵。第 7 節會看到兩者的差別。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文圖 2 畫出整個預測模型：上面是場景特徵、下面是手部裁切，中間交叉注意力，右邊從高斯雜訊生成雙手觸覺圖。見 <a href="https://arxiv.org/html/2610.22932v2">arXiv HTML 全文</a>。</p>
+</section>
+
+<section id="flow">
+  <h2><span class="n num">4</span>雜訊怎麼「流」成一張觸覺圖？</h2>
+  <p>生成器不是直接輸出觸覺圖，而是學一個「速度」：從一團雜訊出發，沿著速度一步步走，最後走到觸覺圖。這叫條件流匹配（論文用的是 rectified flow）。這一節用只有兩格的玩具來看它怎麼運作。</p>
+  <figure><div class="dd" data-dd="flow" data-h="470" data-title="流匹配玩具：兩格的觸覺圖"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>訓練時學速度 u = ε − P；生成時 8 個雜訊各走 8 步，再把 8 個結果平均。圖中玩具是本站的簡化版本。</p>
+  <ul class="notes">
+    <li>訓練目標（論文式 1、2）：在 P 和雜訊 ε 的連線上取 P<sub>s</sub> = (1−s)P + sε，讓模型預測 u = ε − P。損失是速度誤差的 MSE 加 0.5 倍的 L1，接觸格（值超過 0.1）權重乘 3；另外對還原出來的觸覺圖加一項總變異（相鄰格差異）懲罰，係數 0.01，雜訊越少時權重越大。</li>
+    <li>產生預測時：8 個雜訊樣本，各用 8 步尤拉法從 s = 1 走到 s = 0，再把 8 個結果平均。</li>
+    <li>玩具是本站簡化的版本：資料是本站合成的兩群點，損失只取<strong>不加權</strong>的速度 MSE，所以理想速度場可以直接解析算出來。論文實際的損失另有接觸加權、L1 和總變異項，最佳解一般不同；真實模型也是用神經網路近似，每隻手是 217 格，不是 2 格。</li>
+    <li>加噪與生成途中的數值可能超出 0～1；生成的目標是在 s = 0 時得到接近有效觸覺圖的結果。</li>
+    <li>條件模糊時，8 個樣本可能分到兩群，平均就落在兩群之間，位置取決於這次各群抽到幾個；也可能全部落在同一群。這是「取平均」這個動作的數學性質，論文沒有討論它在真實資料上的影響。</li>
+  </ul>
+</section>
+
+<section id="grid">
+  <h2><span class="n num">5</span>人手和機器人手，怎麼講同一種語言？</h2>
+  <p>人戴的手套很密，模擬手只有每個連桿一個力，真機器人戴的又是另一種手套。論文讓所有的手都輸出到同一張格子上，只有「進、出格子」的對應方式依手而不同。</p>
+  <figure><div class="dd" data-dd="grid" data-h="470" data-title="共用的 21×21 手掌格子與 16 個解剖區"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>每隻手 21×21、217 個有效格、16 個解剖區；Shadow 模擬手 17 個連桿；真手套 15 塊感測墊、880 個感測點。</p>
+  <ul class="notes">
+    <li>格子格式沿用 TouchAnything：每隻手 21×21、217 個有效格。動畫裡的排法是本站為了說明畫的（也排成 217 格、16 區），不是實際排列；論文圖 4 有它的示意圖。</li>
+    <li>好處：所有機器人都用同一個輸出頭，微調時可以整個沿用人手訓練好的模型。每個機器人各自從人手模型初始化、各自微調。</li>
+    <li>動畫裡「15 節指骨＋手掌＋小指掌骨」只是<strong>一種可能的 17 連桿拆法</strong>，是本站從「17 個連桿、16 個區、小指掌骨共用一區」推算的；論文圖 4(a) 的配色暗示小指掌骨歸在手掌區，但論文沒有列出完整的連桿對應表。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文圖 3 是機器人適應與策略學習的流程，圖 4(a) 畫出模擬連桿力和真手套感測點怎麼對到 217 格。見 <a href="https://arxiv.org/html/2610.22932v2">arXiv HTML 全文</a>。</p>
+</section>
+
+<section id="map">
+  <h2><span class="n num">6</span>力怎麼放進格子，預測又怎麼拿出來？</h2>
+  <p>「放進去」是為了做微調的訓練目標（正向對應），「拿出來」是為了把預測變成策略能讀的輸入（反向對應）。兩種機器人各有一套。</p>
+  <figure><div class="dd" data-dd="map" data-h="470" data-title="正向對應與反向對應"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>連桿力以接觸點為中心、σ = 1 格的高斯攤到格子；反向取區域最大值 q、門檻 0.1，得到 [2q, 3·開關]。高斯比整區平均分的連桿力 C.IoU 高 0.02、V.IoU 高 0.03。</p>
+  <ul class="notes">
+    <li>真手套的正向對應比較直接：每一格取落在格內的感測點平均。兩種機器人的目標值都除以遮罩內的最大值、截到 0～1；遮罩外的格子不算損失。</li>
+    <li>微調資料：模擬手用「真實觸覺策略」成功的模擬片段（7 萬張畫面，按任務平衡取樣）；真機器人用另外 5 個任務的手套錄影（約 12.3 萬張畫面），和後面測試的 4 個任務不重疊。</li>
+    <li>第 6 步的比較用「每個連桿的總力」，因為不同分區方式定義的格子目標不同，格子層級的指標不能直接比。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文圖 4(b) 是反向對應：上面是區域取最大值＋門檻給強化學習，下面是解碼成 880 點、畫成觸覺影像給 N₀-VTLA。表 IV 是分區方式的消融。見 <a href="https://arxiv.org/html/2610.22932v2">arXiv HTML 全文</a>。</p>
+</section>
+
+<section id="pred">
+  <h2><span class="n num">7</span>預測得準嗎？</h2>
+  <p>先看觸覺預測本身，再看它對機器人策略有沒有幫助（第 8、9 節）。比較對象是 TouchAnything（作者自己重跑的版本）和「姿態版」Ego2Contact。</p>
+  <figure><div class="dd" data-dd="pred" data-h="400" data-title="觸覺預測的準確度"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>EgoTouch：8 項贏 7 項，接觸 IoU 0.5735（見過）、0.4812（沒見過）。EgoTactile：4 項都優於姿態版。模擬手：接觸 IoU 0.4154 → 0.4756。</p>
+  <ul class="notes">
+    <li><strong>指標：</strong>接觸 IoU（C.IoU）看「有接觸的格子」重疊多少；體積 IoU（V.IoU）看壓力量的交集除以聯集；時間準確率（T.Acc）看每一張畫面「有沒有接觸」判斷對不對；MAE 是有效格上正規化壓力的平均誤差。計算 C.IoU、T.Acc 時把壓力變成「有／沒有接觸」所用的門檻，論文沒有寫（論文寫到的兩個 0.1 門檻分別用在訓練加權和強化學習的接觸旗標）。</li>
+    <li><strong>手部影像 vs 3D 姿態：</strong>姿態版在見過的物體上進步很多（接觸 IoU 0.5064 → 0.5657），換到沒見過的物體反而退步（0.4720 → 0.4441）。論文據此認為姿態容易記住訓練時的手型，手部外觀比較能類推到新物體。</li>
+    <li><strong>模擬手：</strong>T.Acc 兩者都超過 0.99、MAE 都是 0.0025，差別主要在位置類的指標。</li>
+    <li>論文沒有報告這些指標的變異或多次訓練的結果，小差距（例如沒見過物體的 MAE 0.0596 對 0.0590）是否穩定無從判斷。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文表 I（EgoTouch）、表 II（EgoTactile）、表 III（模擬手）；圖 5 是人手的預測和真值並排比較。見 <a href="https://arxiv.org/html/2610.22932v2">arXiv HTML 全文</a>。</p>
+</section>
+
+<section id="sim">
+  <h2><span class="n num">8</span>模擬手：預測觸覺能幫強化學習嗎？</h2>
+  <p>在 Isaac Gym 的 Shadow 手上，用 PPO 訓練四個需要接觸的任務。預測器在每一步即時從畫面猜觸覺，當作策略的額外觀測。</p>
+  <figure><div class="dd" data-dd="sim" data-h="440" data-title="模擬強化學習的成功率"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>平均成功率 44.4% → 48.5%（真實觸覺 79.1%，本站算），4 個種子平均、沒有誤差範圍；拔筆蓋 0.0% → 1.0%（真實觸覺 95.0%）。</p>
+  <ul class="notes">
+    <li>這裡的預測觸覺是「即時」的：Base+Pred 在策略訓練和執行時，用 RGB 畫面預測觸覺，搭配原本的本體感覺觀測，策略本身不讀觸覺感測器。不過預測器的微調仍需要模擬器提供的接觸力真值。這是兩個實驗中唯一測到「策略執行時不讀觸覺感測器」的情境。</li>
+    <li>論文說預測觸覺在 4 個任務中的 3 個有幫助；拔筆蓋是 0.0 → 1.0，論文把它算成「接近沒有觸覺」。</li>
+    <li>「補回幾成」和 GT 平均 79.1% 是本站從表 V 算的，論文正文只寫了 44.4% 和 48.5%。</li>
+    <li><strong>訓練設定不完全相同（本站觀察）：</strong>Base+Pred 用 60 個平行環境（其他兩組 200 個），用更多迭代補成相同的總步數。平行環境數和迭代次數不同，可能改變 PPO 收集資料和更新的方式，影響多大不清楚；論文沒有列出完整的 PPO 設定。</li>
+    <li><strong>預測器可能看過同樣的任務：</strong>依實驗設定推斷，模擬預測器的微調資料（7 萬張畫面）和強化學習評估涵蓋相同的任務類型。表 III 的 249 段是觸覺預測的保留測試資料；強化學習評估的回合數論文沒有報告，換到沒看過的任務也沒有測。</li>
+  </ul>
+</section>
+
+<section id="real">
+  <h2><span class="n num">9</span>真機器人：預測觸覺能代替實測嗎？</h2>
+  <p>真機器人實驗換了一種用法：不是即時給策略，而是事先替示範影片「補上」觸覺圖，再拿來後訓練一個視覺–觸覺–語言–動作（VTLA）模型 N₀-VTLA。</p>
+  <figure><div class="dd" data-dd="real" data-h="440" data-title="真機器人後訓練的成功次數"></div></figure>
+  <p class="figsum"><strong>圖重點：</strong>成功次數 11/40 → 18/40（手套實測 22/40）。本站合併 Fisher 雙尾 p = 0.16，未達 0.05 顯著；執行時三組都讀真手套。</p>
+  <ul class="notes">
+    <li>論文的結論是「預測觸覺補回了實測觸覺帶來的進步的近三分之二」：(45.0 − 27.5) ÷ (55.0 − 27.5) = 63.6%，本站核對無誤。不過這是三個各 40 次的成功率相減再相除，不確定性比單一成功率更大。</li>
+    <li>信賴區間、p 值、檢定力都是本站用 Python（scipy）從表 VI 的次數重算的探索性分析，論文沒有做統計檢定。分成三種算法：<strong>合併</strong>——每組把四個任務合成 40 次，算 Clopper–Pearson 95% 區間和雙尾 Fisher 檢定，等於假設 40 次互相獨立、成功機率相同，是簡化模型下的估計；<strong>分層</strong>——按任務分層的精確條件檢定，Pred 對 Zero 雙尾 p = 0.147；單尾只檢驗「Pred 優於 Zero」這個方向，p = 0.074；<strong>任務層級</strong>——四個任務都是 Pred 較好，符號檢定單尾 p = 0.5⁴ = 0.0625，前提是四個任務的方向互相獨立，且在虛無假設下「Pred 較好」和「Zero 較好」機會相等。沒有做多重比較校正。</li>
+    <li>合併區間裡，Zero（14.6%～43.9%）和 GT（38.5%～70.7%）只重疊約 5.4 個百分點，Pred 的區間（29.3%～61.5%）則和兩者都大幅重疊。GT 對 Zero 的 Fisher 雙尾 p = 0.022，GT 對 Pred 為 0.50。</li>
+    <li>檢定力是本站假設兩組真實成功率就是 27.5% 和 45.0%、不考慮任務間差異時算的：每組 40 次約 29%，要約 130 次才到 80%。</li>
+    <li>真機器人上預測器的準確度（接觸 IoU 0.27、體積 IoU 0.19）在數字上低於人手資料（接觸 IoU 0.48～0.70；資料和手都不同，只能粗略對照），但後訓練仍然有進步。論文沒有分析進步來自觸覺圖的哪些資訊。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文表 VI 是四個任務的成功次數，圖 6 是四個任務的執行畫面。見 <a href="https://arxiv.org/html/2610.22932v2">arXiv HTML 全文</a>。</p>
+</section>
+
+<section id="limits">
+  <h2><span class="n num">10</span>限制，以及本站核對到的事</h2>
+  <h3>論文自己提到的限制</h3>
+  <ul>
+    <li><strong>固定格子會丟掉細節：</strong>密集感測器（例如 880 點的手套）壓到 217 格，格子內的細節就沒了。作者希望之後能保留各感測器原本的解析度，也延伸到視覺式觸覺感測器。</li>
+    <li><strong>看不到就猜不到：</strong>拔筆蓋的接觸點被完全擋住，預測觸覺幾乎沒有幫助；論文說嚴重遮擋是主要的失敗情況。</li>
+  </ul>
+  <h3>證據沒有顯示的事（本站的觀察）</h3>
+  <ul>
+    <li><strong>效果大小還不確定：</strong>模擬實驗只有 4 個種子的平均、沒有誤差範圍；真機器人每組 40 次，本站探索性分析中，Pred 對 Zero 的雙尾檢定沒有達到 0.05 顯著（合併 Fisher p = 0.16；分層雙尾 p = 0.147，只檢驗「Pred 優於 Zero」方向的單尾為 0.074）。四個任務方向一致是正面訊號，但不足以精確估計效果大小。</li>
+    <li><strong>真機器人執行時仍要手套：</strong>預測觸覺只用來補示範資料，三組執行時都讀真手套。所以這個實驗回答的是「示範沒有觸覺紀錄時，能不能用預測補」，不是「機器人不裝觸覺感測器也能用」。</li>
+    <li><strong>Zero 對照組有訓練／執行不一致：</strong>Zero 組後訓練時觸覺永遠是零，執行時卻收到真手套訊號。27.5% 不一定代表「完全不用觸覺」的策略能做到多少，論文沒有另外測。</li>
+    <li><strong>模擬的預測器可能看過同樣的任務：</strong>依實驗設定推斷，模擬手預測器的微調資料和強化學習評估涵蓋相同的任務類型（論文沒有逐一列出微調任務名稱）；真機器人則明確用了不重疊的 5 個任務，這一點比較嚴格。表 III 的 249 段是觸覺預測的保留測試資料，強化學習評估的回合數論文沒有報告。</li>
+    <li><strong>每個領域只有一種機器人手：</strong>模擬是 Shadow 手，真機器人是 BrainCo Revo 2 手加 880 點手套。「共用格子能接各種手」目前只在這兩種手上驗證過。</li>
+  </ul>
+  <h3>數字核對（本站）</h3>
+  <ul class="chk">
+    <li><strong>平均成功率：</strong>表 V 四個任務的平均是 44.35% 和 48.475%，四捨五入後就是摘要的 44.4% 和 48.5%；表 VI 的合計 11/40、18/40、22/40 對應 27.5%、45.0%、55.0%，都一致。</li>
+    <li><strong>「8 項贏 7 項」：</strong>只指 EgoTouch（表 I），核對無誤；EgoTactile（表 II）微調後 4 項都優於姿態版。表 I 唯一沒贏的是沒見過物體的 V.IoU（0.3417 對 TouchAnything 的 0.3457）。</li>
+    <li><strong>「略低 0.02、0.03」：</strong>表 IV 高斯和平均分配的差是 0.0199 和 0.0259，四捨五入一致。</li>
+    <li><strong>12 區無法完整重建：</strong>正文說把中節和近節合併得到 12 區。若五根手指都合併，會得到 5 × 2 ＋ 手掌 ＝ 11 區；若拇指另作處理（例如四指各 2 區、拇指 3 區、手掌 1 區），可以得到 12 區。論文沒有列出消融用的完整區域清單，本站無法確認是哪一種。</li>
+    <li><strong>模擬手的「準確度提升」：</strong>摘要說在模擬機器人資料上「提升預測準確度」；表 III 裡 MAE 相同、T.Acc 反而略低（0.9907 對 0.9923），提升集中在接觸位置的指標。正文的說法（「MAE 和 T.Acc 相當」）比較精確。</li>
+    <li><strong>沒有寫的細節：</strong>真機器人示範的段數、模擬每個種子的評估回合數、C.IoU 與 T.Acc 評估時的二值化門檻、完整的連桿對應表、分位數對應所用的實測手套資料來自哪些任務，論文都沒有寫。</li>
+    <li><strong>專案頁：</strong>論文和 arXiv 頁都沒有附專案頁或程式碼連結。</li>
+  </ul>
+</section>
+
+<section id="table">
+  <h2><span class="n num">11</span>一張表總結</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>部分</th><th>做什麼</th><th>論文的做法</th><th>關鍵數字</th></tr></thead>
+    <tbody>
+      <tr><td>輸入</td><td>給模型時間脈絡</td><td>一段影片，每隔 2 張取 1 張</td><td>8 張畫面</td></tr>
+      <tr><td>場景特徵</td><td>回答「現在在做什麼」</td><td>凍結的 DINOv2 ＋ 時間 Transformer</td><td>每張 256 個 768 維 token；3 層</td></tr>
+      <tr><td>手部特徵</td><td>回答「哪裡在接觸」</td><td>凍結的 WiLoR 骨幹，左手鏡像</td><td>每手 16 個 token，1280 → 768 維</td></tr>
+      <tr><td>融合</td><td>手部去場景裡找線索</td><td>交叉注意力，手部 token 當提問</td><td>2 層</td></tr>
+      <tr><td>生成器</td><td>從雜訊生成觸覺圖</td><td>DiT ＋ rectified flow</td><td>6 區塊、49 個 token；8 樣本 × 8 步後平均</td></tr>
+      <tr><td>共用格子</td><td>所有手的共同輸出</td><td>TouchAnything 格式，16 個解剖區</td><td>21×21、217 格有效</td></tr>
+      <tr><td>模擬手對應</td><td>連桿力 ↔ 格子</td><td>以接觸點為中心的高斯分配；取區域最大值＋門檻</td><td>17 連桿；σ = 1 格；門檻 0.1；權重 2、3</td></tr>
+      <tr><td>真手套對應</td><td>感測點 ↔ 格子</td><td>格內平均；嶺迴歸解碼＋分位數對應</td><td>15 墊、880 點；224×224 灰階圖</td></tr>
+      <tr><td>人手預測</td><td>比過去準嗎</td><td>EgoTouch、EgoTactile 測試集</td><td>EgoTouch 8 項贏 7 項，EgoTactile 4 項都優於姿態版；接觸 IoU 0.5735（見過）、0.4812（沒見過）</td></tr>
+      <tr><td>模擬強化學習</td><td>預測觸覺即時當觀測</td><td>Shadow 手、PPO、四個任務</td><td>平均 44.4% → 48.5%（真實觸覺 79.1%，本站算）</td></tr>
+      <tr><td>真機器人</td><td>預測觸覺補示範資料</td><td>N₀-VTLA 後訓練，執行時讀真手套</td><td>11/40 → 18/40（實測 22/40）；本站重算 p = 0.16</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>內容依 arXiv 2610.22932v2 的 LaTeX 原始檔與 PDF 整理（2026-12-22 讀取）。論文以 arXiv 非專屬授權發布，本頁九段動畫皆為本站自繪，未使用論文原圖。動畫裡標「示意」的場景、排法和數字是為了說明而畫的，不是論文的結果；標「本站」的是本站的計算或解讀。 · <a href="../index.html">← 回 Research 首頁</a></p>
+</div></footer>
+
+<script src="lib.js"></script>
+<script src="../assets/readnav.js" defer></script>
+<script src="widgets/w_scarce.js"></script>
+<script src="widgets/w_ambig.js"></script>
+<script src="widgets/w_arch.js"></script>
+<script src="widgets/w_flow.js"></script>
+<script src="widgets/w_grid.js"></script>
+<script src="widgets/w_map.js"></script>
+<script src="widgets/w_pred.js"></script>
+<script src="widgets/w_sim.js"></script>
+<script src="widgets/w_real.js"></script>
+</body>
+</html>
