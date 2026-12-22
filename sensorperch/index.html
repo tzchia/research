@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SensorPerch 論文圖解</title>
+<meta name="description" content="SensorPerch 論文（IEEE RA-L 2026）的中文動畫圖解：機器人把無線感測器吸到牆上任務需要的位置，用場景重建模擬候選視角、打分數再實際裝上。含硬體、粗到細抽樣、兩種分數、實驗結果、統計檢定力與數字核對。">
+<style>
+  /* layout: one reading column (max 940px); each section = a question, 2–3 plain sentences, one steppable figure, a short note list */
+  :root{
+    --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330; --line:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --accent:#58c4dd; --yellow:#f4d345; --green:#83c167;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.8;font-size:16px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 22px}
+  @media(min-width:1280px) and (max-width:1520px){.wrap{margin-left:max(22px,calc((100% - 940px - 270px)/2))}} /* leave room for the readnav dock */
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  header{border-bottom:1px solid var(--line);padding:44px 0 30px;background:var(--bg2)}
+  h1{font-size:clamp(28px,5vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+  .subtitle{margin-top:12px;font-size:17px;color:var(--muted);max-width:42em}
+  nav{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{font-size:13.5px;color:var(--fg);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 13px;line-height:1.6}
+  nav a:hover{border-color:var(--accent);text-decoration:none}
+
+  main{padding:40px 0 80px}
+  section{margin-bottom:60px;scroll-margin-top:14px}
+  h2{font-size:24px;font-weight:750;line-height:1.35;margin-bottom:10px;text-wrap:balance}
+  h2 .n{font-family:var(--mono);color:var(--accent);font-size:15px;margin-right:10px;vertical-align:2px}
+  p{margin-bottom:12px;max-width:42em}
+  strong{color:#fff}
+  ul{margin:0 0 14px 22px;max-width:42em}
+  li{margin-bottom:6px}
+  .notes{color:#c9d1d9;font-size:15px}
+  .notes li::marker{color:var(--dim)}
+  code{font-family:var(--mono);font-size:.9em;color:var(--yellow)}
+
+  figure{margin:22px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+  .svgwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){.svgwrap svg{min-width:640px}}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px;line-height:1.6}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .role{display:inline-block;font-size:12.5px;border-radius:999px;padding:1px 10px;border:1px solid;white-space:nowrap}
+  .role.p{color:var(--yellow);border-color:#6b5d1c}
+  .role.s{color:#58c4dd;border-color:#1f5261}
+  .role.w{color:#b9a3ff;border-color:#4a3f78}
+  .role.q{color:#5cd0b3;border-color:#22584b}
+  .yes{color:var(--green)} .no{color:var(--muted)}
+  .fx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:720px){.fx{grid-template-columns:1fr}}
+  .fx>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+  .fx h4{font-size:15.5px;margin-bottom:8px}
+  .fx .arc h4{color:#b9a3ff} .fx .lin h4{color:#e6edf3}
+  .fx dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px;line-height:1.7}
+  .fx dt{color:var(--muted);white-space:nowrap}
+  .fx dd{margin:0;min-width:0}
+  .m{font-family:'Times New Roman','Noto Serif TC',serif;font-size:1.08em;white-space:nowrap;color:#fff}
+  .m i{font-style:italic}
+  .why{font-size:14px;color:#c9d1d9;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .sym{font-size:14.5px;color:#c9d1d9}
+  h3{font-size:18px;font-weight:700;margin:28px 0 8px}
+  .tldr{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:10px;padding:14px 18px 14px 38px;margin:0 0 50px;max-width:46em}
+  .tldr li{margin-bottom:4px}
+  .meta{margin-top:10px;font-size:14px;color:var(--dim)}
+  ol.alg{font-family:var(--mono);font-size:13.5px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 46px;max-width:none;margin:14px 0}
+  ol.alg li{margin-bottom:6px;line-height:1.6}
+  ol.alg .c{font-family:var(--sans);color:var(--muted);font-size:13.5px;display:block}
+  .g{color:#fc6255}
+  footer{border-top:1px solid var(--line);padding:22px 0 50px;color:var(--dim);font-size:13.5px}
+  footer p{max-width:46em}
+  .orig{background:var(--bg2);border:1px dashed var(--line);border-radius:10px;padding:10px 16px;margin:14px 0 18px;font-size:14.5px;color:#c9d1d9;max-width:46em}
+  .orig strong{color:var(--muted);font-weight:600;margin-right:6px}
+  .chk{font-size:14.5px;color:#c9d1d9}
+  .chk li{margin-bottom:8px}
+  @media(max-width:640px){.dd .svgwrap::before{content:'← 圖可以左右滑動 →';display:block;font-size:12.5px;color:var(--muted);margin:0 4px 6px}}
+  .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:4px;color:var(--muted);vertical-align:1px}
+</style>
+<link rel="stylesheet" href="dd.css">
+</head>
+<body>
+<header><div class="wrap">
+  <h1>SensorPerch 論文圖解：讓機器人把感測器「放」到需要的地方</h1>
+  <p class="subtitle">感測器不必永遠裝在機器人身上，也不必釘死在牆上。機器人可以把一台小感測器吸到牆上，用完再拿回來充電。九段動畫，每段講一件事；按「下一步」，或切換圖上的選項。</p>
+  <p class="meta">Zhanxin Wu、Ruofei Tong、Tapomayukh Bhattacharjee（Cornell）。IEEE RA-L 2026。<a href="https://arxiv.org/abs/2607.10682">arXiv 2607.10682</a>｜<a href="https://emprise.cs.cornell.edu/sensorperch/">專案頁（含影片）</a>｜<a href="https://github.com/iko0725/SensorPerch">GitHub</a></p>
+  <nav aria-label="章節">
+    <a href="#gap">問題</a>
+    <a href="#formula">寫成數學</a>
+    <a href="#hw">硬體</a>
+    <a href="#mount">怎麼吸</a>
+    <a href="#where">哪裡能吸</a>
+    <a href="#sample">三輪抽樣</a>
+    <a href="#utility">怎麼打分</a>
+    <a href="#results">結果</a>
+    <a href="#power">怎麼讀「沒差異」</a>
+    <a href="#time">花多久</a>
+    <a href="#limits">限制與核對</a>
+    <a href="#table">總表</a>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<ul class="tldr">
+  <li><strong>問題：</strong>相機裝在機器人身上，機器人走開就看不到了；裝在牆上的固定相機，角度又不一定適合每個任務。</li>
+  <li><strong>做法：</strong>做一台平台本體約 200 g、零件約 94 美元（不含相機）的無線感測器平台，可以用真空吸盤吸在牆面、玻璃上。機器人先在重建的場景裡，分三輪合成候選位置看出去的畫面（共 200 個，本站加總），挑分數最高的一個，再親手把感測器裝上去。</li>
+  <li><strong>結果：</strong>8 個任務、每個方法各試 20 次。SensorPerch 和「人工擺到最佳位置」沒有測到顯著差異；隨機位置、只用手腕相機、固定第三人稱相機都顯著較差。不過每組只有 20 次，「沒測到差異」不等於「一樣好」（第 9 節）。</li>
+</ul>
+
+<section id="gap">
+  <h2><span class="n num">1</span>為什麼機器人的視角不夠用？</h2>
+  <p>論文把常見的機器人感測配置概括成兩類：裝在機器人身上（例如手腕相機），或預先裝在環境裡（例如牆角的固定相機）。前者跟著機器人走，機器人一離開就看不到；後者位置固定，不一定是每個任務需要的角度。</p>
+  <p>論文開頭的例子：機器人煮水煮到一半，走去摺衣服。這時候鍋子要溢出，誰看得到？</p>
+  <figure><div class="dd" data-dd="gap" data-h="440" data-title="手腕相機、固定相機與 SensorPerch 的視野"></div></figure>
+  <ul class="notes">
+    <li>論文把這定位成「主動感知」的一種新實作：常見的主動感知做法是移動「裝在機器人身上的」相機（轉頭、移手腕）；SensorPerch 則是把感測器整台搬到環境裡。過去也有機器人或無人機把感測器部署到環境中的研究，論文的區別是依任務需要來選位置、隨時重新擺放。</li>
+    <li>作者強調這是一種「範式」，不限定感測器、吸附方式或選位置的方法；論文做的是其中一種實作。</li>
+  </ul>
+</section>
+
+<section id="formula">
+  <h2><span class="n num">2</span>寫成數學是什麼樣子？</h2>
+  <p>假設有 <span class="m"><i>N</i></span> 台感測器，每台的位置和朝向是一個 6 自由度的姿態 <span class="m"><i>v<sub>i</sub></i></span>。一件大任務拆成幾個小任務（煮水、倒、削、切⋯），每個小任務 <span class="m">τ<sub><i>k</i></sub></span> 需要的視角不同。</p>
+  <div class="fx">
+    <div class="lin"><h4>每個小任務都重新選位置</h4>
+      <dl>
+        <dt>分數</dt><dd><span class="m"><i>U</i>(<i>V</i>, 𝓔, τ<sub><i>k</i></sub>)</span>：這組位置 <span class="m"><i>V</i></span> 對這個小任務有多有用</dd>
+        <dt>選法</dt><dd><span class="m"><i>V</i><sub><i>k</i></sub>* = argmax<sub><i>V</i></sub> <i>U</i>(<i>V</i>, 𝓔, τ<sub><i>k</i></sub>)</span></dd>
+      </dl>
+      <p class="why">重點在下標 <i>k</i>：沒有一組固定位置能同時滿足所有小任務，所以每換一個小任務，就可能要把感測器搬到別處。</p>
+    </div>
+    <div class="arc"><h4>實際上分成兩半</h4>
+      <dl>
+        <dt>怎麼吸</dt><dd>硬體：能自己供電、自己傳影像，能被機器人裝上、拿下（第 3、4 節）</dd>
+        <dt>放哪裡</dt><dd>軟體：在重建的場景裡模擬候選位置，打分數，選最高的（第 5～7 節）</dd>
+      </dl>
+      <p class="why">論文實驗裡每次只為一個小任務選一個位置；多台平台的示範中，三台各管一件事。</p>
+    </div>
+  </div>
+</section>
+
+<section id="hw">
+  <h2><span class="n num">3</span>感測器平台裡有什麼？</h2>
+  <p>要能離開機器人獨立工作，平台得自己有電、有運算、能把畫面無線傳回去，還要能自己調角度。</p>
+  <figure><div class="dd" data-dd="hw" data-h="460" data-title="SensorPerch 平台的組成"></div></figure>
+  <ul class="notes">
+    <li>Pi 支援 I2C、SPI、UART、PWM、GPIO 和高速 USB，所以除了相機，也能接別的感測器。論文圖 4 和圖 8 示範了熱像儀、USB 麥克風、超音波感測器。</li>
+    <li>作者提供 ROS1 和 ROS2 都能用的接收套件，工作站收到的就是一般的 ROS 影像 topic。</li>
+    <li>頂板用金屬做，是為了散熱：長時間串流的溫度穩定在約 63 °C，低於 Pi 的降頻門檻 85 °C。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文圖 3 是爆炸圖和兩種座的 3D 圖，圖 5 是可靠度表和溫度曲線：見 <a href="https://arxiv.org/pdf/2607.10682">arXiv PDF</a>，或<a href="https://emprise.cs.cornell.edu/sensorperch/">專案頁</a>的可點選硬體模型。</p>
+</section>
+
+<section id="mount">
+  <h2><span class="n num">4</span>怎麼吸上去、怎麼拿下來？</h2>
+  <p>有兩種座：一種在機器人的移動底座上，負責收納和充電；一種是可以吸在牆面上的真空吸盤座，平台用磁鐵接在上面。</p>
+  <figure><div class="dd" data-dd="mount" data-h="440" data-title="收納座、真空吸盤座與磁吸介面"></div></figure>
+  <ul class="notes">
+    <li>機器人怎麼找到吸盤座：用吸盤座的 CAD 模型，和手腕相機的 RGB-D 點雲做配準，再用 colored ICP 微調，然後執行固定的「夾取、放置」動作。裝上和拿下都用這一套。</li>
+    <li>放置準確度 0.42 ± 0.18 cm。論文換算成：在 80 cm 的典型工作距離下，位置誤差小於 1%。</li>
+    <li>四項最大受力都是 20 次的平均 ± 標準差（論文圖 5a）；2.92 N 是用 298.7 g 換算的重量。</li>
+  </ul>
+</section>
+
+<section id="where">
+  <h2><span class="n num">5</span>哪些地方可以吸？</h2>
+  <p>一個一個位置真的去裝、去拍，太慢了。所以論文先把場景重建一次，在電腦裡評估所有候選位置，最後只在現實中裝一次。</p>
+  <figure><div class="dd" data-dd="where" data-h="470" data-title="掃描、兩種地圖與可吸區篩選"></div></figure>
+  <ul class="notes">
+    <li>兩張地圖分工：Kimera 的 3D 語意地圖有尺寸和物體類別，用來判斷「能不能吸、搆不搆得到」；SVRaster 輻射場可以從候選位置合成預覽畫面，用來估計「從那裡看會看到什麼」；新視角的畫質好不好，論文沒有另外評估。</li>
+    <li>論文說輻射場重建是「可選的」，換成別的重建或選位方法，整個框架照樣成立。</li>
+  </ul>
+</section>
+
+<section id="sample">
+  <h2><span class="n num">6</span>候選位置怎麼撒：粗到細三輪</h2>
+  <p>可吸區裡的位置有無限多個，論文用三輪抽樣：先大範圍撒，再在好的位置附近細找。</p>
+  <figure><div class="dd" data-dd="sample" data-h="460" data-title="三輪粗到細抽樣"></div></figure>
+  <ul class="notes">
+    <li>數量是論文的：第一輪 100 個（偏向任務相關物體附近），之後每輪在上一輪前 10 名附近（20 cm、30° 以內）再撒 50 個，共三輪。加起來 200 個候選是本站算的。動畫為了看清楚，第一輪改成均勻撒，每個中心各撒 5 個。</li>
+    <li>最後一步用示意的分數地形演示：如果窄高峰附近一直沒有候選擠進前 10 名，就可能被錯過。這是本站的示意，論文沒有討論，也沒有實驗。</li>
+  </ul>
+</section>
+
+<section id="utility">
+  <h2><span class="n num">7</span>一個視角好不好，怎麼打分數？</h2>
+  <p>論文把任務分成兩類，各用一種分數。作者特別說明：分數函數可以換，這兩種只是他們實驗用的例子。</p>
+  <figure><div class="dd" data-dd="utility" data-h="460" data-title="兩種打分數的方式"></div></figure>
+  <div class="fx">
+    <div class="lin"><h4>盯物體（object-coupled）</h4>
+      <dl>
+        <dt>分數</dt><dd><span class="m"><i>U</i><sub>object</sub>(<i>o</i> | τ) = <i>U</i><sub>VLM</sub>(<i>o</i>, τ)</span></dd>
+        <dt>做法</dt><dd>把候選畫面拿給視覺語言模型評比，問哪張最能判斷物體狀態</dd>
+        <dt>例子</dt><dd>鍋子溢出、有人跌倒、微波爐火災風險、杯子掉落、漏水</dd>
+      </dl>
+    </div>
+    <div class="arc"><h4>配合策略（policy-coupled）</h4>
+      <dl>
+        <dt>分數</dt><dd><span class="m"><i>U</i><sub>policy</sub>(<i>o</i> | τ) = max<sub><i>e</i> ∈ 訓練集</sub> cos(<i>e<sub>o</sub></i>, <i>e</i>)</span></dd>
+        <dt>做法</dt><dd>DINOv2 把畫面變成向量（每個 patch 各自正規化後串接），和這個任務的訓練（微調）畫面逐張比，取最大相似度</dd>
+        <dt>例子</dt><dd>削小黃瓜、切小黃瓜、倒東西，用微調過的 π<sub>0.5</sub></dd>
+      </dl>
+    </div>
+  </div>
+  <ul class="notes">
+    <li>「配合策略」的實驗設定：每個任務用 300 次示範微調 π<sub>0.5</sub>，訓練時同時有手腕相機和一台第三人稱相機；測試時拿掉第三人稱相機、保留手腕相機，看 SensorPerch 能不能自己把相機放回「看起來像訓練時」的位置。</li>
+    <li>盯物體的打分法，作者說明是參考 Ning 等人（2025）的作法，用 VLM 評估候選畫面；每次比幾張、怎麼換成分數，論文沒有交代。</li>
+  </ul>
+</section>
+
+<section id="results">
+  <h2><span class="n num">8</span>結果怎麼樣？</h2>
+  <p>機器人是 Kinova Gen3 七軸手臂，手腕上一台 RealSense D435i；每台 SensorPerch 也裝一台 D435i。每個任務、每個方法各試 20 次，和五種做法比較：人工針對每個任務擺到最佳位置（上限參考）、停用雲台、隨機挑可吸位置、只用手腕相機、固定一台看整個環境的第三人稱相機。</p>
+  <figure><div class="dd" data-dd="results" data-h="480" data-title="八個任務的成功率"></div></figure>
+  <ul class="notes">
+    <li><strong>停用雲台</strong>（鏡頭維持垂直於吸附面）：鍋子、杯子、漏水這類要往下看的任務明顯變差，因為吸在牆上的鏡頭得往下傾才看得到桌面。</li>
+    <li><strong>隨機可吸位置</strong>：只保證「吸得上去」，不管看不看得到該看的東西，8 個任務的成功率是 0～30%。</li>
+    <li><strong>只用手腕相機</strong>：盯物體的任務，機器人一走就看不到；策略任務則被夾爪和手上的刀、削皮器、瓶子擋住。8 個任務全部 0%。</li>
+    <li><strong>固定第三人稱相機</strong>：一個角度沒辦法同時適合所有任務，例如切菜要從上往下看，倒東西要從側面看。</li>
+    <li><strong>多台示範</strong>：三台平台各管一件事（盯水滾、給切菜策略用、盯人的咖啡杯）。偵測到水滾或杯子空了，機器人暫停切菜去處理，再回來繼續。10 次裡，偵測成功 90%，切菜成功 80%。</li>
+  </ul>
+  <p class="orig"><strong>原圖怎麼看</strong>論文圖 6 是實驗照片和長條圖，圖 7 是多台示範：見 <a href="https://arxiv.org/pdf/2607.10682">arXiv PDF</a>；完整操作過程見<a href="https://emprise.cs.cornell.edu/sensorperch/">專案頁影片</a>。</p>
+</section>
+
+<section id="power">
+  <h2><span class="n num">9</span>「沒有顯著差異」該怎麼讀？</h2>
+  <p>論文說 SensorPerch 在 8 個任務上，都和「人工擺到最佳位置」沒有顯著差異。這句話是真的，但每組只有 20 次，檢定本來就很難測出中等大小的差距。</p>
+  <figure><div class="dd" data-dd="power" data-h="460" data-title="試驗次數與測得出差異的機率"></div></figure>
+  <ul class="notes">
+    <li>這一節是本站加的統計說明，不是論文的內容。計算方法和論文一樣用雙尾 Fisher 精確檢定，顯著水準 0.05。</li>
+    <li>論文的實際數字裡，SensorPerch 和最佳位置相差 0～10 個百分點，差最多的是切（60% vs 70%）和漏水（80% vs 90%）。這些差距都未達顯著：既不能說 SensorPerch 比較差，也不足以說兩者等效。</li>
+    <li>反過來，和隨機位置、手腕相機的比較在這次實驗都達到顯著。不過效果到底多大、換個場景能不能重現，20 次的實驗仍有不小的不確定性。本站逐一重算的 40 組比較都用原始 p 值，沒有做多重比較校正；論文也沒有交代校正方式。</li>
+  </ul>
+</section>
+
+<section id="time">
+  <h2><span class="n num">10</span>整套流程要花多久？</h2>
+  <figure><div class="dd" data-dd="time" data-h="380" data-title="各步驟耗時與串流延遲"></div></figure>
+  <ul class="notes">
+    <li>場景重建約 6 分鐘，但每個環境只做一次，而且論文說這一步可以換成其他方法。</li>
+    <li>「拔下再裝上」約 12.5 秒，論文認為比起任務本身的時間很短，而且省掉了請人來重新架相機。</li>
+  </ul>
+</section>
+
+<section id="limits">
+  <h2><span class="n num">11</span>限制，以及本站核對到的不一致</h2>
+  <h3>論文自己提到的限制</h3>
+  <ul>
+    <li><strong>要有能吸的表面：</strong>真空吸盤在多孔或軟的表面可能吸不住。作者建議之後加入表面材質的判斷。</li>
+    <li><strong>沒有考慮機器人自己擋住鏡頭：</strong>選位置時沒有推算機器人移動時會不會遮住視線。</li>
+  </ul>
+  <h3>本站的觀察</h3>
+  <ul>
+    <li><strong>選位置要先有地圖：</strong>需要先掃描、重建場景；環境改變很多（家具搬動）時，要重做多少，論文沒有討論。</li>
+    <li><strong>每次實驗只看單一小任務：</strong>8 個任務是分開測的；另有 10 次三台平台協作的示範，但論文沒有單獨報告「在一連串任務之間反覆重新部署」的可靠度。</li>
+    <li><strong>「配合策略」依賴訓練畫面：</strong>分數是「像不像這個任務的訓練畫面」，實驗驗證的是把相機放回接近訓練時的視角。如果候選視角和訓練畫面差很多，這個分數還能不能反映策略的成功率，論文沒有驗證。</li>
+  </ul>
+  <h3>數字核對（本站）</h3>
+  <ul class="chk">
+    <li><strong>電池續航：</strong>專案頁寫「連續串流 3.12 小時」，但論文圖 5a 的續航是 2.25 ± 0.17 小時，3.12 ± 0.21 小時是<strong>充電時間</strong>。本頁採用論文的 2.25 小時。</li>
+    <li><strong>抽樣耗時：</strong>正文寫「抽樣和合成畫面每輪 0.91 ± 0.05 秒」；系統圖分開列抽樣 0.02 ± 0.01 秒、合成 0.91 ± 0.06 秒。差異很小，本頁照圖分開畫。</li>
+    <li><strong>顯著性星號：</strong>本站用長條高度（每組 20 次）重算雙尾 Fisher 檢定，有 4 個和論文圖 6 的星號不同：鍋子「不用雲台」p = 0.0036（圖標 *，正文寫 p &lt; 0.01，和重算一致）、鍋子「隨機」p ≈ 0.00002（圖標 **）、漏水「隨機」p = 0.0012（圖標 ***）、切「固定相機」p = 0.0022（圖標 ***）。星號對應到哪根長條，是本站從括號長度推定的。正文寫出的 p 值（削皮 0.008、切 0.022）都和重算一致；四處星號差異都沒有改變「以 0.05 為界是否顯著」的判斷。</li>
+    <li><strong>「隨機只有 20%」：</strong>這句出現在盯物體任務的段落。五個盯物體任務實際是 10～30%，平均 21%（本站計算）。</li>
+    <li><strong>12 倍、4 倍：</strong>是用磁吸介面的力（36.34 N、12.64 N）除以總重 2.92 N 算的；真空吸盤本身更強（74.97 N、98.95 N）。</li>
+  </ul>
+</section>
+
+<section id="table">
+  <h2><span class="n num">12</span>一張表總結</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>零件</th><th>做什麼</th><th>論文的實作</th><th>關鍵數字</th></tr></thead>
+    <tbody>
+      <tr><td>感測器平台</td><td>獨立供電、運算、無線傳影像、自己調角度</td><td>Raspberry Pi 4B、18650 電池、兩軸雲台、D435i</td><td>平台本體 201.4 g（含 D435i 298.7 g）、零件約 94 美元（不含相機）、續航 2.25 h</td></tr>
+      <tr><td>收納座</td><td>帶著走、自動充電</td><td>移動底座上的直立座、pogo 彈簧針</td><td>充電 3.12 h</td></tr>
+      <tr><td>吸盤座＋磁吸</td><td>吸在牆面、玻璃上</td><td>旋轉式真空吸盤＋磁吸介面</td><td>準確度 0.42 cm；側向 12 倍、拉開 4 倍重量</td></tr>
+      <tr><td>場景地圖</td><td>判斷哪裡能吸、預覽畫面</td><td>Kimera 語意地圖＋SVRaster 輻射場</td><td>重建 369 s，每個環境一次</td></tr>
+      <tr><td>選位置</td><td>撒候選、打分、挑最高</td><td>VLM 指出相關物體；粗到細 3 輪</td><td>100 + 50 + 50 = 200 個候選（本站加總）</td></tr>
+      <tr><td>打分數</td><td>這個畫面對任務多有用</td><td>盯物體：VLM 評比；配合策略：DINOv2 最大 cos</td><td>7.95 s／1.10 s</td></tr>
+      <tr><td>裝上、拿下</td><td>找到座、夾取、放置</td><td>CAD 配準＋colored ICP</td><td>12.53 ± 3.40 s</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>內容依 arXiv 2607.10682 的 LaTeX 原始檔整理（2026-12-22 讀取），長條圖數值從論文圖 6 讀出。論文以 arXiv 非專屬授權發布，本頁九段動畫皆為本站自繪，未使用論文原圖。動畫裡標「示意」的場景和數字是為了說明而畫的，不是論文的結果；標「本站」的是本站的計算或解讀。 · <a href="../index.html">← 回 Research 首頁</a></p>
+</div></footer>
+
+<script src="lib.js"></script>
+<script src="../assets/readnav.js" defer></script>
+<script src="widgets/w_gap.js"></script>
+<script src="widgets/w_hw.js"></script>
+<script src="widgets/w_mount.js"></script>
+<script src="widgets/w_where.js"></script>
+<script src="widgets/w_sample.js"></script>
+<script src="widgets/w_utility.js"></script>
+<script src="widgets/w_results.js"></script>
+<script src="widgets/w_power.js"></script>
+<script src="widgets/w_time.js"></script>
+</body>
+</html>

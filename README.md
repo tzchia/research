@@ -38,6 +38,7 @@
 
 | 分類 | 頁面 | 一句話 |
 |---|---|---|
+| Robotics · Paper | [SensorPerch：讓機器人把感測器「放」到需要的地方](https://tzchia.github.io/research/sensorperch/) | RA-L 2026：機器人自己裝卸的無線感測器平台（真空吸盤＋磁吸、兩軸雲台），重建場景後三輪抽樣（共 200 個候選）、以 VLM 或 DINOv2 最大 cos 打分選位置。8 個任務各 20 次，和人工最佳位置沒有顯著差異；本站重算 Fisher 檢定，指出圖 6 四處星號不一致與 n = 20 的檢定力限制。九段互動動畫。 |
 | Robotics · Paper | [GRITS：會怕灑的 diffusion policy](https://tzchia.github.io/research/grits/) | ICRA 2026：模擬訓練的灑出預測器在去雜訊後段以梯度引導舀食物軌跡，policy 不重訓；10 種未見食物成功 82%、灑出 4%（DP 48%／45%），舀空 10→14%；7 段互動動畫＋Algorithm 1 逐行解說；查證論文內 8% vs 17% 矛盾 |
 | Robotics · Survey | [機器人怎麼「知道」自己在做什麼？本體論與可靠的自主機器人](https://tzchia.github.io/research/ontology-robot-autonomy/) | Aguado 等（Front. Robot. AI 2024）系統性綜述：20 個用本體論支援自主機器人的框架，依八種能力比較（推理 20/20、學習 3/20）；本站補上本體論入門、應變模式比較、CORA／SUMO 定義料理感知 benchmark 的示範與查證筆記 |
 | Paleobiology · Article | [動物是怎麼出現的？從微生物席到寒武紀大爆發](https://tzchia.github.io/research/animal-origins/) | Smithsonian NMNH〈Early Life on Earth – Animal Origins〉中文解說（改寫非翻譯）：疊層石、大氧化事件、真核細胞、海綿、埃迪卡拉生物群、寒武紀大爆發與伯吉斯頁岩圖鑑；原文逐條查證（4 處錯誤、1 處高估、2 處過時），8 張自繪圖＋26 張 CC0／CC 化石照 |
