@@ -28,6 +28,7 @@
 
 | 分類 | 頁面 | 一句話 |
 |---|---|---|
+| Robotics · 專案圖解 · Papers × 4 | [FlexiTac 圖解：開源的低成本觸覺感測器，從一張薄膜到機器人學習](https://tzchia.github.io/research/flexitac/) | 十九段可逐步播放的動畫：觸覺點分壓、行列掃描與讀取板、成本、FlexiTac-Gen 設計工具、除錯與社群，以及 3D-ViTac、Touch in the Wild、VT-Refine 三篇論文；論文、文件與程式碼不一致處逐項並列 |
 | Robotics · 概念圖解 | [機器人模型圖解：policy、ACT、diffusion、flow matching、VLA](https://tzchia.github.io/research/robot-models/) | 九段可逐步播放的動畫：model vs policy、回歸取平均的坑、ACT、diffusion、flow matching（附公式與利弊）、動作 token、VLA、world model、強化學習的 Q，最後一張總表 |
 | Robotics · Papers × 20 | [從人類示範到上機：20 篇論文對讀](https://tzchia.github.io/research/human-demo-to-deploy/) | 人類影片、模擬評估、免遙操作蒐集、部署後改進、顆粒食材五個問題對讀；6 個可操作動畫（單眼深度、畫面一致性、相關係數與排名、IK 可行性、誤差滾雪球、模擬加實機共同訓練），每個數字附原文行號，附九條查證筆記 |
 | Robotics · Papers × 8 | [讓機器看懂「煮到哪了」](https://tzchia.github.io/research/state-detection/) | 食材狀態偵測選型指南：CLIP 相似度 vs VLM 問答 vs 自訓 TCN，附三階段行動方案 |

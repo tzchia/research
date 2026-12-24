@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlexiTac 圖解：開源的低成本觸覺感測器，從一張薄膜到機器人學習</title>
+<meta name="description" content="FlexiTac 專案（Columbia University，arXiv 2604.28156）的中文動畫圖解：壓阻薄膜怎麼把壓力變成電壓、行列掃描怎麼用少量接線讀幾百個觸覺點、軟性電路板疊構與讀取板、自訂形狀的設計工具，以及 3D-ViTac、Touch in the Wild、VT-Refine 三條研究線怎麼把觸覺接進機器人學習。">
+<style>
+  /* layout: one reading column (max 940px); each section = a question, 2–3 plain sentences, one steppable figure, a short note list */
+  :root{
+    --bg:#0d1117; --bg2:#161b22; --bg3:#1c2330; --line:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --dim:#6e7681;
+    --accent:#58c4dd; --yellow:#f4d345; --green:#83c167;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.8;font-size:16px}
+  .wrap{max-width:940px;margin:0 auto;padding:0 22px}
+  @media(min-width:1280px) and (max-width:1520px){.wrap{margin-left:max(22px,calc((100% - 940px - 270px)/2))}} /* leave room for the readnav dock */
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+  header{border-bottom:1px solid var(--line);padding:44px 0 30px;background:var(--bg2)}
+  h1{font-size:clamp(28px,5vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
+  .subtitle{margin-top:12px;font-size:17px;color:var(--muted);max-width:42em}
+  nav{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{font-size:13.5px;color:var(--fg);background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 13px;line-height:1.6}
+  nav a:hover{border-color:var(--accent);text-decoration:none}
+
+  main{padding:40px 0 80px}
+  section{margin-bottom:60px;scroll-margin-top:14px}
+  h2{font-size:24px;font-weight:750;line-height:1.35;margin-bottom:10px;text-wrap:balance}
+  h2 .n{font-family:var(--mono);color:var(--accent);font-size:15px;margin-right:10px;vertical-align:2px}
+  p{margin-bottom:12px;max-width:42em}
+  strong{color:#fff}
+  ul{margin:0 0 14px 22px;max-width:42em}
+  li{margin-bottom:6px}
+  .notes{color:#c9d1d9;font-size:15px}
+  .notes li::marker{color:var(--dim)}
+  code{font-family:var(--mono);font-size:.9em;color:var(--yellow)}
+
+  figure{margin:22px 0 20px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+  .svgwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  @media(max-width:640px){.svgwrap svg{min-width:640px}}
+
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px;line-height:1.6}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg2);color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:#fff;font-weight:600;white-space:nowrap}
+  .role{display:inline-block;font-size:12.5px;border-radius:999px;padding:1px 10px;border:1px solid;white-space:nowrap}
+  .role.p{color:var(--yellow);border-color:#6b5d1c}
+  .role.s{color:#58c4dd;border-color:#1f5261}
+  .role.w{color:#b9a3ff;border-color:#4a3f78}
+  .role.q{color:#5cd0b3;border-color:#22584b}
+  .yes{color:var(--green)} .no{color:var(--muted)}
+  .fx{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+  @media(max-width:720px){.fx{grid-template-columns:1fr}}
+  .fx>div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+  .fx h4{font-size:15.5px;margin-bottom:8px}
+  .fx .arc h4{color:#b9a3ff} .fx .lin h4{color:#e6edf3}
+  .fx dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px;line-height:1.7}
+  .fx dt{color:var(--muted);white-space:nowrap}
+  .fx dd{margin:0;min-width:0}
+  .m{font-family:'Times New Roman','Noto Serif TC',serif;font-size:1.08em;white-space:nowrap;color:#fff}
+  .m i{font-style:italic}
+  .why{font-size:14px;color:#c9d1d9;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .sym{font-size:14.5px;color:#c9d1d9}
+  h3{font-size:18px;font-weight:700;margin:28px 0 8px}
+  .tldr{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:10px;padding:14px 18px 14px 38px;margin:0 0 50px;max-width:46em}
+  .tldr li{margin-bottom:4px}
+  .meta{margin-top:10px;font-size:14px;color:var(--dim)}
+  ol.alg{font-family:var(--mono);font-size:13.5px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 46px;max-width:none;margin:14px 0}
+  ol.alg li{margin-bottom:6px;line-height:1.6}
+  ol.alg .c{font-family:var(--sans);color:var(--muted);font-size:13.5px;display:block}
+  .g{color:#fc6255}
+  footer{border-top:1px solid var(--line);padding:22px 0 50px;color:var(--dim);font-size:13.5px}
+  footer p{max-width:46em}
+
+  .orig{background:var(--bg2);border:1px dashed var(--line);border-radius:10px;padding:10px 16px;margin:14px 0 18px;font-size:14.5px;color:#c9d1d9;max-width:46em}
+  .orig strong{color:var(--muted);font-weight:600;margin-right:6px}
+  .chk{font-size:14.5px;color:#c9d1d9}
+  .chk li{margin-bottom:8px}
+  @media(max-width:640px){.dd .svgwrap::before{content:'← 圖可以左右滑動 →';display:block;font-size:12.5px;color:var(--muted);margin:0 4px 6px}}
+  .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:4px;color:var(--muted);vertical-align:1px}
+  ol.der{font-size:15px;color:#c9d1d9;margin:0 0 14px 22px;max-width:44em}
+  ol.der li{margin-bottom:8px}
+  figure.photo img{display:block;width:100%;height:auto;background:#fff}
+  figure.photo figcaption{background:var(--bg2);border-top:1px solid var(--line);padding:10px 16px;font-size:13.5px;color:var(--muted);line-height:1.65}
+  .yt{position:relative;margin:14px 0 18px;max-width:46em;border:1px solid var(--line);border-radius:10px;background:var(--bg2);overflow:hidden}
+  .yt button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;color:#c9d1d9;font:inherit;font-size:14.5px;padding:10px 16px;cursor:pointer}
+  .yt button:hover{background:var(--bg3)}
+  .yt .play{flex:none;width:34px;height:24px;border-radius:6px;background:#fc6255;position:relative}
+  .yt .play::after{content:'';position:absolute;left:13px;top:6px;border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent}
+  .yt .src{color:var(--dim);font-size:12.5px;display:block}
+  .yt .frame{position:relative;aspect-ratio:16/9}
+  .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  details.grp{margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:4px 16px}
+  details.grp summary{cursor:pointer;padding:8px 0;color:#c9d1d9;font-weight:600}
+  details.grp ul{margin-top:6px}
+  .part{margin:64px 0 8px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;letter-spacing:.08em}
+  .g-swipe{display:none;font-size:12.5px;color:var(--muted);margin:10px 4px -8px}
+  @media(max-width:640px){.g-swipe{display:block}}
+  figure.s-narrow{max-width:560px}
+</style>
+<link rel="stylesheet" href="dd.css">
+</head>
+<body>
+<header><div class="wrap">
+  <h1>FlexiTac 圖解：開源的低成本觸覺感測器，從一張薄膜到機器人學習</h1>
+  <p class="subtitle">機器人夾住東西的那一刻，相機常常被夾爪自己擋住。FlexiTac 是一片貼在夾爪指面上的薄墊，把「哪裡被壓到、相對壓得多重」變成一張接一張的壓力圖。這一頁從一個觸覺點的電路講起，一路講到三篇用這一系列感測器做機器人學習的論文。</p>
+  <p class="meta">專案：Binghao Huang、Yunzhu Li（Columbia University）。<a href="https://flexitac.github.io/">專案網站</a>｜<a href="https://arxiv.org/abs/2604.28156">技術報告 arXiv 2604.28156</a>｜<a href="https://flexitac.github.io/doc/">官方文件</a>｜<a href="https://github.com/FlexiTac/FlexiTac">程式碼</a>｜<a href="https://www.youtube.com/watch?v=HYmMbsrwWFA">總覽影片</a>。本站 2026-12-24 讀取。</p>
+  <nav aria-label="章節">
+    <a href="#map">全貌</a>
+    <a href="#taxel">一個觸覺點</a>
+    <a href="#matrix">行列掃描</a>
+    <a href="#stack">怎麼做</a>
+    <a href="#readout">讀取板</a>
+    <a href="#cost">成本</a>
+    <a href="#gen">設計工具</a>
+    <a href="#practice">實作問題</a>
+    <a href="#eco">誰在用</a>
+    <a href="#vla">接進 VLA</a>
+    <a href="#repr">怎麼給策略</a>
+    <a href="#fuse3d">3D-ViTac</a>
+    <a href="#vitac-results">觸覺差多少</a>
+    <a href="#wild">Touch in the Wild</a>
+    <a href="#wild-results">預訓練</a>
+    <a href="#sim">觸覺模擬</a>
+    <a href="#calib">校正</a>
+    <a href="#refine">VT-Refine</a>
+    <a href="#refine-results">微調結果</a>
+    <a href="#limits">限制</a>
+    <a href="#check">數字核對</a>
+    <a href="#table">總表</a>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<ul class="tldr">
+  <li><strong>是什麼：</strong>一片不到 1 mm 厚的壓阻感測墊（兩片軟性電路板夾一層 Velostat 薄膜；第二代標準版 12 × 32 = 384 個觸覺點、間距 2 mm），加一塊插 Arduino Nano 的讀取板。電路板設計檔、韌體、讀取程式都公開。</li>
+  <li><strong>怎麼讀：</strong>行列掃描，44 條線，讀取板的掃描電路只用 Arduino 的 8 支訊號腳，每一幀 386 個位元組。技術報告寫 100 Hz；官方文件的範例輸出是每秒 85 到 87 幀；較早的論文用的讀取速率更低。讀數是「相對壓得多重」，沒有校正成牛頓。</li>
+  <li><strong>多少錢：</strong>技術報告說一套約 30 美元；本站把它給的三個單價加起來是 31.65 美元（訂 30 套），其中約八成是 Arduino。製作指南的材料表由本站逐項加總、含排線與轉接座是 43.27 美元。</li>
+  <li><strong>用在機器人學習：</strong>3D-ViTac（第一代感測墊，16 × 16）把觸覺點放進 3D 點雲，四個任務合計 68/80；點雲加一支獨立 CNN 讀的觸覺圖是 50/80（兩者同時差了表示法與融合架構）。Touch in the Wild 用手持夾爪收資料再預訓練，完整方法 66/80，沒有觸覺的基準（相機加機器人自身狀態）36/80；同樣架構但不做視觸覺預訓練是 57/80。VT-Refine 在模擬裡用強化學習微調，桌面雙臂真機的五組插接任務、視覺加觸覺的平均成功率從 0.50 升到 0.85（合計與平均由本站計算）。</li>
+  <li><strong>要打折扣的地方：</strong>第二代感測墊沒有公布可以把讀數換算成牛頓的曲線；截至本站查閱時，未見自訂外形設計工具（FlexiTac-Gen）的輸出通過實物驗證的公開紀錄；VT-Refine 論文的法向力模型是彈簧加阻尼，公開程式的法向力只有彈簧項；3D-ViTac 和 Touch in the Wild 每格只試 20 次，本站用雙尾 Fisher 精確檢定逐格比較，28 組裡只有 9 組 p &lt; 0.05（未做多重比較校正）。</li>
+</ul>
+
+<section id="map">
+  <h2><span class="n num">1</span>先看全貌：一片薄墊怎麼變成機器人的觸覺？</h2>
+  <p>FlexiTac 不是單一篇論文，而是一套開源的東西：感測墊和讀取板的設計檔、韌體、讀資料的程式、設計自訂外形的工具、模擬器裡的觸覺模型，以及幾篇用它做實驗的論文。下面這張圖先把整條路走一遍，後面每一節放大其中一段。</p>
+  <figure><div class="dd" data-dd="o_map" data-h="480" data-title="FlexiTac 全貌：感測墊、讀取板、壓力圖、策略模型與三條研究線"></div></figure>
+  <ul class="notes">
+    <li><strong>這一頁讀了什麼：</strong>四篇論文的原始檔與 PDF、官方程式庫的程式碼（感測器韌體與讀取程式、設計工具、兩套觸覺模擬、兩篇論文的訓練程式）、官方文件的全部頁面、三份製作指南、四支官方影片的字幕，以及公開的 GitHub issue。專案的 Discord 需要登入，本站沒有讀。</li>
+    <li><strong>數字的來源分三種：</strong>論文裡的量測、規格與報價，官方文件或網站寫的，程式碼裡實際的值。三者不一致時，本頁會並列，並在最後的「數字核對」整理；本站自己計算和推論的數字會另外標明。</li>
+  </ul>
+</section>
+
+<p class="part">第一部分　硬體：感測墊與讀取板</p>
+<section id="taxel">
+  <h2><span class="n num">2</span>一個觸覺點，怎麼把「壓」變成一個數字？</h2>
+  <p>FlexiTac 的感測墊是一片不到 1 mm 厚的軟片，貼在夾爪的指面上。上面排著幾百個「觸覺點」（taxel），每個點只做一件事：被壓的時候，電阻變小。這種原理叫<strong>壓阻</strong>，用的材料是一種黑色的導電薄膜，商品名 Velostat。</p>
+  <p>電阻本身沒辦法直接送進電腦，所以讀取板把它接成一個<strong>分壓電路</strong>，把「電阻變小」變成「電壓變高」，再由 Arduino 上的類比數位轉換器（ADC）把電壓變成 0 到 1023 的整數；韌體把它右移 2 個位元，只送出 0 到 255 的一個位元組。下面的動畫從剖面走到電路，第 3 步可以自己拖電阻看數字怎麼變。</p>
+  <p>先講結論：這個數字<strong>不是牛頓</strong>。在其他接觸不變、讀數還沒飽和的前提下，它只能告訴你「這一點比剛才壓得更重還是更輕」，而且反映的主要是垂直於表面的力（法向力）。同一條感測線上別的點被壓，也會改變這個數字（下一節的第 5 步）。</p>
+  <figure><div class="dd" data-dd="h_taxel" data-h="460" data-title="一個觸覺點：剖面、分壓電路、從電阻到位元組、量到與量不到的東西"></div></figure>
+  <ul class="notes">
+    <li><strong>電路是真的，不是教科書版本。</strong>分壓的接法是本站讀官方的讀取板電路圖得到的：驅動線來自移位暫存器的輸出腳，感測線經多工器接到 Arduino 的 A0，A0 和地之間接一顆電阻 R1。所以其他條件不變時，壓得越重，讀數越<strong>大</strong>。R1 的數值各份文件不一致，本頁用 10 kΩ（見文末核對）。</li>
+    <li><strong>滑桿為什麼從電阻開始。</strong>第二代感測墊的「力對電阻」或「力對讀數」曲線沒有公開（量過，但沒有刊出，見下面兩點）。能確定的只有電路和韌體的算式，所以滑桿從電阻開始。100 Ω 到 1 MΩ 是本站的示意範圍，沒有第二代的實測依據。</li>
+    <li><strong>第一代量過什麼。</strong>3D-ViTac 的附錄用測力計做了兩件事：一是隨機挑 10 個點，從 0 壓到 12 N；二是把 16×16 的感測墊分成 8×8 個區塊，用接觸面積 176.7 mm² 的壓頭，在 1、3、5、11 N 下看各區塊讀數是否一致。這些是手工導電線版本的數字，不能直接套到第二代。</li>
+    <li><strong>第二代量過什麼。</strong>VT-Refine（CoRL 2025）為了讓模擬的觸覺讀數對上真實的感測墊，用 DMA 850 動態機械分析儀量了「力對讀數」的曲線，再據此調整模擬的剛性和阻尼。論文刊出的是校正後真實與模擬讀數分布的直方圖（該論文圖 4），沒有刊出曲線本身；附錄另寫工作範圍約 0.2–10 N。FlexiTac 技術報告寫訊號「主要沿垂直方向」、有「穩定、近似線性的反應區間」，校正步驟也提到在真實感測墊上量力對反應的曲線，同樣沒有附圖或數字；它的模擬不處理剪力。所以目前沒有一條公開的曲線能把第二代的讀數換算成牛頓。</li>
+  </ul>
+  <figure class="photo"><img src="figs/h_v1curve.jpg" alt="3D-ViTac 圖 10：第一代感測墊的讀數對垂直力的曲線、四種負載下的熱圖，以及一致性的盒鬚圖" loading="lazy"><figcaption>第一代感測墊（手工導電線版）的實測。(a) 10 個觸覺點的讀數對垂直力，上面是一般座標，下面是對數座標；(b)(c) 整片在 1、3、5、11 N 下各區塊的讀數（每格是 2×2 個點的加總）。圖：Huang 等，3D-ViTac 圖 10（整張縮小，未裁切），CC BY 4.0。</figcaption></figure>
+</section>
+
+<section id="matrix">
+  <h2><span class="n num">3</span>384 個觸覺點，為什麼不用拉 384 條線？</h2>
+  <p>標準的第二代感測墊有 12 × 32 = 384 個觸覺點。如果每個點各拉一條線，就要把 384 條訊號線從指面拉出來。FlexiTac 的做法是很常見的<strong>行列交叉</strong>：上層軟板有 12 條平行的電極，下層軟板有 32 條方向垂直的電極，中間夾著薄膜。上下電極每交叉一次，就是一個觸覺點，總共只要 12 + 32 = 44 條線。</p>
+  <p>代價是不能同時讀所有的點，只能一個一個輪流讀，這叫<strong>掃描</strong>。讀取板用兩種便宜的晶片來做這件事：<strong>移位暫存器</strong>負責輪流讓 32 條「驅動線」的其中一條通電；<strong>多工器</strong>像一個 16 選 1 的旋轉開關，負責把 12 條「感測線」的其中一條接到 Arduino。</p>
+  <p>下面的動畫照韌體的真實順序掃一遍。感測墊在圖上是橫著畫的。</p>
+  <figure><div class="dd" data-dd="h_matrix" data-h="500" data-title="行列交叉與掃描：44 條線、真實的掃描順序、8 支訊號腳、鄰近點的影響"></div></figure>
+  <ul class="notes">
+    <li><strong>掃描順序來自韌體。</strong>官方硬體程式庫的 <code>32_16_fast.ino</code> 和官方文件預設的 PyFlexiTac 韌體，掃描迴圈的寫法相同（差在列數和多工器起始通道）：外圈換感測線，內圈讓一個「1」在移位暫存器裡一格一格移動，每移一步做一次類比讀取、送出一個位元組。</li>
+    <li><strong>為什麼每列開頭要多打兩個時脈。</strong>本站讀電路圖的判讀：四顆移位暫存器的「移位」和「輸出鎖存」兩支時脈腳接在同一條線上，輸出會比內部慢一拍，所以韌體先打兩下，才讓「1」出現在第 0 條驅動線上。</li>
+    <li><strong>12 條感測線接在多工器的哪裡。</strong>預設韌體用多工器的通道 4 到 15。硬體程式庫那份韌體則掃滿 16 個通道，接第二代感測墊時，官方文件說前 4 列會接近 0。</li>
+    <li><strong>兩種互相影響，不要混在一起。</strong>官方的互動教材 <a href="https://flexitac.github.io/learn/">Learn FlexiTac</a> 分開講了兩件事。一是<strong>鬼影</strong>：電流繞經其他被壓的交叉點，讓沒被碰的點看起來像被壓；讀取板把沒被選到的驅動線維持在 0 V（而不是懸空），可以減輕鬼影，但教材說不能消除。二是第 5 步展示的<strong>同線分流</strong>：同一條感測線上其他被壓的點，正是經由那些 0 V 的驅動線多出通往地的路，讓正在讀的這一點數值下降；這一種不會因為驅動線維持 0 V 而減輕，它正是由此產生的（本站依電路圖的判讀）。第 5 步的算式是本站依電路圖推算的，電阻值是示意；3D-ViTac 和 FlexiTac 兩篇論文都沒有量這兩種影響有多大。</li>
+    <li><strong>為什麼驅動端用移位暫存器、不用第二顆多工器？</strong>有人在第一代的硬體討論區問過，沒有得到回答；論文只說這樣的組合可以用很少的接線和接腳。官方互動教材 Learn FlexiTac 則給了設計上的說明：感測端需要一個能讓類比電壓原樣通過的開關，所以用類比多工器；驅動端需要把被選到的線推到 5 V、其餘的線確實維持在 0 V 的輸出，所以用移位暫存器，它同時把 Arduino 的 2 支腳變成 32 個輸出。</li>
+    <li><strong>12×32 還是 32×12？</strong>兩種寫法指的是同一片：官方文件稱感測墊為 32×12，資料的形狀則是 12 列 × 32 行。更容易搞混的是「列、行」：組裝頁把上層的 12 條叫 columns，韌體卻把它們當 rows。本頁一律說「12 條感測線、32 條驅動線」。</li>
+  </ul>
+</section>
+
+<section id="stack">
+  <h2><span class="n num">4</span>從手工排導電線，到兩片軟性電路板：感測墊怎麼做出來？</h2>
+  <p>行列交叉的電極，第一代（2024 年的 3D-ViTac）是用手排出來的：在雙面膠上一條一條對齊 16 條很細的不鏽鋼導電線，蓋上薄膜，另一面轉 90° 再排 16 條。做得出來，但每一片都靠手工。</p>
+  <p>第二代（FlexiTac V2；專案網站把它列在 2025 年，技術報告則是 2026 年）把這一步交給電路板工廠。電極直接做在<strong>軟性電路板</strong>（FPC）上：一片有 12 條、一片有 32 條，銅露出來的地方就是電極。使用者拿到兩片軟板後，照官方指南把它們和護貝膜、裁好的薄膜疊起來，封邊，再插上排線。</p>
+  <p>薄膜和護貝膜要裁成固定的形狀。論文說他們用桌上型切割機（Silhouette Cameo 5）來裁，讓每一片的尺寸一致。</p>
+  <figure><div class="dd" data-dd="h_stack" data-h="484" data-title="第一代手工導電線、第二代軟性電路板、五層疊構與組裝步驟、兩代比較"></div></figure>
+  <figure class="photo"><img src="figs/h_fpc.jpg" alt="FlexiTac 圖 3：感測墊的爆炸圖，以及上層、下層軟性電路板的電極配置" loading="lazy"><figcaption>第二代感測墊的構造。(a) 爆炸圖：護貝膜、上層軟板電極、Velostat、下層軟板電極；(b) 上層軟板：露銅的電極、挖空的槽、中間的橫樑、補強片、12 腳金手指；(c) 下層軟板：32 腳金手指。圖：Huang 與 Li，FlexiTac 圖 3（整張縮小，未裁切），CC BY 4.0。</figcaption></figure>
+  <div class="yt" data-yt="HYmMbsrwWFA" data-start="42">官方影片示範四個組裝步驟：貼護貝膜、夾薄膜、封邊、接排線</div>
+  <div class="yt" data-yt="8eTpFYgae64" data-start="142">第一代的做法：在雙面膠上對齊 16 條導電線</div>
+  <ul class="notes">
+    <li><strong>幾層？</strong>論文說「三層」（軟板、薄膜、軟板），官方文件說「五層」，差別只是有沒有把外面兩張護貝膜算進去。</li>
+    <li><strong>幾分鐘？</strong>技術報告寫每片約 5 分鐘；製作指南、官方文件、專案網站和影片都說 3 分鐘左右或不到 3 分鐘。兩個數字都是作者的說法，沒有計時實驗。第一代的「不到 30 分鐘」同樣來自指南。</li>
+    <li><strong>槽、橫樑、補強片。</strong>電極之間挖了槽。論文給的理由有兩個：讓感測墊更軟、更服貼；讓變形集中在交叉點，提高靈敏度。電極比較長的軟板比較軟，所以中間留了一道橫樑，另外再貼聚醯亞胺補強片（論文圖 3 把橫樑畫在上層軟板，內文寫的卻是下層）。這些設計的效果，論文沒有做對照實驗。</li>
+    <li><strong>訂軟板的規格</strong>（製作指南）：軟性板材、厚 0.2 mm、要做金手指。電極寬 0.6 mm、槽寬 1 mm 這兩個數字，是本站從官方公開的幾何檔讀出來的。</li>
+    <li><strong>接轉接座時靠同一側。</strong>官方文件的排錯頁說，轉接座（20 腳、40 腳）比金手指（12、32 條）和排線（16、32 腳）都寬，兩者都可能插歪；金手指和排線要靠轉接座開口的同一側、平直插到底、接點朝上。這裡的「朝上」說的是轉接座兩端；官方互動教材另外說明，讀取板插座的彈片在下方，而排線兩端的接點在同一面，所以排線到讀取板這一端要翻面、接點朝下。原則是接點要面向插座的彈片。動畫第 4 步照同側的畫法，靠哪一側是示意，排線畫成直的、沒有畫出翻面。</li>
+    <li><strong>耐用度。</strong>作者說感測墊大約可以用一年而沒有明顯劣化，也有團隊收了數千筆示範沒有弄壞。這是使用經驗，不是壽命測試。</li>
+  </ul>
+</section>
+
+<section id="readout">
+  <h2><span class="n num">5</span>讀取板送出什麼資料？「100 Hz」是怎麼來的？</h2>
+  <p>讀取板本身很小（56.8 × 39.9 mm），主要零件是一片 Arduino Nano、四顆移位暫存器、一顆多工器、一顆電阻和兩個排線座。韌體不做濾波、也不做校正，就是不停地掃描，把每個點的讀數用 USB 序列埠送給電腦。</p>
+  <p>電腦這一端的程式要做三件事：在一長串位元組裡找到每一幀的開頭；扣掉每個點「沒被碰」時的讀數；把結果縮放到 0 到 1，畫成熱圖或交給模型。每一步都有值得知道的細節，尤其是最後一步：程式判定有接觸之後，正規化會讓最亮那一點在平滑前約為 1，它的數值不再反映壓得多重。</p>
+  <p>論文說資料以 100 Hz 送出。專案沒有公布時序的實測，所以動畫第 2 步由本站用韌體的設定估算，看 10 毫秒放不放得下一幀。</p>
+  <figure><div class="dd" data-dd="h_readout" data-h="490" data-title="一幀資料的格式、10 毫秒的時間估算、基準值、正規化、不同尺寸的感測墊"></div></figure>
+  <figure class="photo"><img src="figs/h_board.jpg" alt="FlexiTac 圖 4：32×32 與 32×16 兩種讀取板的照片，以及 32×16 讀取板的配置與主要零件" loading="lazy"><figcaption>讀取板。(a) 32×32 版；(b) 32×16 版；(c) 32×16 版的配置：四顆移位暫存器、一顆多工器、一顆電阻；左側兩排接腳是插 Arduino Nano 的位置。圖：Huang 與 Li，FlexiTac 圖 4（整張縮小，未裁切），CC BY 4.0。</figcaption></figure>
+  <figure class="photo"><img src="figs/h_sizes.jpg" alt="FlexiTac 圖 2：裝在軟夾爪上的 32×12 感測墊和讀取板，以及 32×12、32×32、8×16、16×16 四種感測墊" loading="lazy"><figcaption>幾種尺寸。(a) 32×12 感測墊裝在軟夾爪上，兩條排線接到 32×16 讀取板；(b) 32×12 感測墊，24 × 64 mm；(c) 32×32 大墊，160 × 160 mm，配 32×32 讀取板；(d) 8×16；(e) 16×16，32 × 32 mm。圖：Huang 與 Li，FlexiTac 圖 2（整張縮小，未裁切），CC BY 4.0。</figcaption></figure>
+  <ul class="notes">
+    <li><strong>第一代約 32 Hz，第二代 100 Hz，差在哪？</strong>來源沒有說明。本站只能指出程式碼裡看得到的差別：兩代韌體的序列埠速率和 ADC 設定相同；第一代掃 256 個點，用文字格式送（每個數字後面加空白、每列換行）；第二代預設掃 384 個點，改成每個點只送 1 個位元組。</li>
+    <li><strong>兩套官方讀取程式，預設值不同。</strong>硬體程式庫的 <code>fast_32_16.py</code>：門檻 15、雜訊除數 60，畫圖前再做一次時間平滑（新的一幀佔 0.2）。官方文件主推的 PyFlexiTac：門檻 25、除數 30，沒有時間平滑。兩者都用 30 幀的中位數當基準值，在程式第一次讀取時收集。</li>
+    <li><strong>拿去訓練模型時要小心正規化。</strong>官方文件自己也提醒：正規化後看不出接觸的強弱，要做學習就應該記錄原始讀數和基準值，自己用一致的方式縮放。</li>
+    <li><strong>兩塊讀取板之間沒有同步。</strong>每塊板各自掃描。PyFlexiTac 給的時間戳是主機解析完一幀的時刻，已經包含 USB 和緩衝的延遲，不是讀取板取樣的時刻。左右兩指的資料要靠時間戳就近配對，並容許抖動（官方文件）。</li>
+    <li><strong>間距不是固定的 2 mm。</strong>32×32 大墊的邊長是 160 mm，換算成間距是 5 mm（本站計算）；標準的 32×12 和 16×16 才是 2 mm。</li>
+  </ul>
+</section>
+
+<section id="cost">
+  <h2><span class="n num">6</span>一套要多少錢？「約 30 美元」是怎麼算的？</h2>
+  <p>技術報告說一套完整的 FlexiTac 大約 30 美元，並給了三個單價：軟板一對、讀取板、Arduino Nano。把這三個數字加起來，訂 30 套時是 31.65 美元，訂 1000 套時是 28.97 美元。所以「約 30」大致沒錯，但其中約八成是 Arduino 的錢。</p>
+  <p>製作指南另有一份逐項的材料表，價格和論文不完全一樣，而且多列了薄膜、膠帶、護貝膜、排線和轉接座。圖裡灰色的「線材」在兩份材料表的範圍不同：第二代指南算進兩條排線、兩個轉接座和 USB 線；第一代材料表只算排線，USB 線列在工具類，沒有計入。下圖把三份價目放在同一條美元軸上：論文、第二代指南、第一代材料表。可以切換訂量，也可以把 Arduino 拿掉看看。</p>
+  <figure><div class="dd" data-dd="h_cost" data-h="462" data-title="三份價目比較：論文、第二代製作指南、第一代材料表"></div></figure>
+  <ul class="notes">
+    <li><strong>同一樣東西，不同文件不同價。</strong>軟板一對：論文 3.55（訂 30 套）或 1.36（訂 1000 套），指南的材料表 2.5，指南內文和官方文件則說訂 100 套時約 2.57。讀取板：論文 3.10 或 2.61（不含微控制器），指南 5。這些都是作者在某個時間點拿到的報價。</li>
+    <li><strong>小計和逐項加總對不上的地方。</strong>第二代指南把感測墊列為「約 4 美元」，逐項加起來是 3.03；第一代材料表寫「約 35 美元」，逐項加起來是 38.49。第一代論文另說「感測墊加讀取板、不含 Arduino 約 20 美元」，而用材料表扣掉 Arduino 是 13.39。範圍不同，數字就不同。</li>
+    <li><strong>網站上的「每片 2.5 美元」</strong>和指南材料表裡軟板一對的單價相同，沒有算讀取板和 Arduino；第一代對應的說法是每片 5 美元。</li>
+    <li><strong>交期。</strong>官方文件說軟板和讀取板從下單到收到約 1 到 2 週。</li>
+  </ul>
+</section>
+
+
+
+
+
+
+
+<p class="part">第二部分　設計工具、實作與社群</p>
+<section id="gen">
+<h2><span class="n num">7</span>夾爪不是長方形怎麼辦？</h2>
+<p>前面看到的標準感測墊是一塊 12 × 32 的長方形。可是很多夾爪的接觸面不是長方形：有的指尖收窄，有的帶弧度。專案為此做了一個設計工具 FlexiTac-Gen。說明文件列出三條路，由省事到費事：先到 Library 找有沒有人替你的夾爪配好；沒有的話，用「Gen by Surface」在瀏覽器裡載入夾爪的 STL，點選要貼的面和底邊，其餘用預設值；還不夠，再打開「Advanced Customization」自己設間距、電極寬、列欄數和尾巴。接觸面本來就是平的長方形時，另有一個「Rectangular」模式，直接填列數、欄數和間距。</p>
+<p>它不是一個「AI 幫你畫」的工具。原始碼只用 Python 標準函式庫，README 寫明執行時沒有 LLM 或 agent，同樣的輸入會得到同樣的檔案。網頁版把同一套 Python 放進瀏覽器裡跑；文件說模型只在你的電腦上讀取，不會上傳。下面的圖照原始碼的模組順序走一遍：讀檔選面、攤平、擺格點、佈線、檢查、輸出。</p>
+<p>先講結論裡最容易被忽略的一點：工具產生的是「可以送審的幾何檔案」。原始碼和文件自己寫明，到目前為止沒有任何一包輸出上傳過板廠、插進過連接器、或做過導通測試。圖的最後一步會把這些還沒驗證的事列出來。</p>
+<figure><div class="dd" data-dd="g_gen" data-h="510" data-title="FlexiTac-Gen 的六個階段：讀檔選面、攤平、擺格點、佈線、檢查、輸出"></div></figure>
+<ul class="notes">
+<li>圖裡的黃色數字是程式碼、製程設定檔或網頁控制項裡的值（<code>flexitac-gen</code> 原始碼 commit 9fb6a1e，隨 FlexiTac 主 repo 2026-12-15 的版本）。第 3 步右邊的讀數是本站用簡化公式算的，所以不用黃色；第 4 步「16 個接點的尾巴寬 8.5 mm」也是本站照同一條公式推算的，製程設定檔記載的參考設計只有 12 點 6.5 mm 和 32 點 16.5 mm。本站只讀程式碼，沒有執行它，也沒有下單做過任何一片。</li>
+<li>第 3 步的計數是本站的簡化：把邊框當成長方形，每一邊算 ⌊(邊長 − 2 × 0.5 − 電極寬) ÷ 間距⌋ + 1，再套「每邊最多幾條」的上限。拿它去對 Library 裡 UMI fin-ray 手指的四個現成感測器（1、1.5、2、3 mm），列數、欄數、感測區尺寸都相同。真正的程式是沿著不規則輪廓搜尋，還能遮掉放不下的角落，這個簡化做不到。</li>
+<li>名稱會打架，而且有三個數字要分清楚：有效陣列（Gen 說的 32 列 × 12 欄）、連接器的接點數、韌體實際掃描的尺寸。文件的說法是，韌體的 rows 指 16-pin 連接器上的線，columns 指 32-pin 連接器上的線，與 Gen 怎麼稱呼無關；這樣的感測器在文件裡是用 12 × 32、加上對應的多工器偏移量來燒錄和讀取。依原始碼，如果在 Reader 選項指定 32×16 板，12 條線那片會做成 16 個接點（其中 4 個空接），匯出的下單說明也跟著寫成「read as 16 x 32」。只掃 12 列時，偏移量要對上實際接了線的那 12 個通道；掃滿 16 列時，主機也要用 16 列讀。本站沒有實際接過。做法是先用匯出的腳位表辨認哪些接點有線、哪些空接，再依排線方向和讀取板上實際接到的多工器通道設定偏移量，最後逐列按壓確認；腳位表本身沒有列出多工器通道。</li>
+<li>預設的「兩側走線」（Row traces: Both，目前 Library 的設計都是）會讓列的接點順序對摺（1, 3, 5, … 6, 4, 2）。文件給了一小段 <code>unfold.py</code>，用 <code>ORDER_NOTES.txt</code> 列出的順序把畫面排回來。改成單側走線時接點照順序排；不管哪一種，都以匯出的腳位表為準。文件另外提醒：形狀不是完整長方形的感測器，沒有點的格子讀到的一直是 0。</li>
+<li>讀取板是另一個限制。較大邊最多 32 條、較小邊最多 16 條，可以用 32×16 板；兩邊都超過 16 但不超過 32，只剩標為開發中的 32×32 板（只有設計檔，韌體還不在文件裡）；任何一邊超過 32，目前沒有板可配。本站依網頁的規則統計，Library 的 102 個感測器有 73 個配 32×16 板、29 個配 32×32 板。尾巴的接點數也要配合讀取板的連接器：預設是一條線一個接點；在 Reader 選項選了板子，程式會照板子的連接器決定兩條尾巴各做幾個接點（UMI 的 32 × 12 配 32×16 板：32 條那片 32 個接點，12 條那片 16 個接點）。</li>
+<li>工具與文件：<a href="https://flexitac.github.io/flexitac-gen/" target="_blank" rel="noopener">FlexiTac-Gen</a>、說明文件 <a href="https://flexitac.github.io/doc/get-started/customize/" target="_blank" rel="noopener">Customize a sensor</a>、原始碼在 <a href="https://github.com/FlexiTac/FlexiTac" target="_blank" rel="noopener">FlexiTac/FlexiTac</a> 的 <code>flexitac-gen/</code>。本站讀到的技術報告全文（arXiv 2604.28156）和總覽影片的字幕裡都沒有提到這個工具，所以這一節沒有論文原圖可對照。</li>
+</ul>
+</section>
+
+<section id="practice">
+<h2><span class="n num">8</span>實際做起來會卡在哪？</h2>
+<p>說明文件有一頁專門講故障排除。它的第一個建議很實用：先分清楚問題在哪一層。訊號從感測墊出發，經過接頭和排線、讀取板上的多工器與 Arduino Nano、USB 序列埠，最後到主機上的讀取程式。文件的分法是：畫面照常進來、只是某些點不對，看感測墊、接頭和排線；整張圖都不對或根本沒有畫面，看韌體、USB 或讀取設定。有備用零件時，可以換上去看故障是否跟著零件走。</p>
+<p>有一類故障特別容易誤判。讀取板送出的每一張畫面，只有兩個位元組的開頭記號（AA 55），後面直接接「列 × 欄」個位元組；文件明講沒有檢查碼、沒有序號、沒有長度欄位。所以讀取程式的列數或欄數只要和韌體不一樣，協定本身無法可靠地偵測錯位或漏張：可能拼出一張怪圖，也可能少了幾張而看不出來。下圖最後一步是本站用 JavaScript 重寫文件裡那支最小讀取程式的迴圈，餵它合成資料的示範，讓你自己切換設定看結果。</p>
+<p>另一件要先知道的事：這個感測器不是測力計。文件說讀值沒有校正成牛頓。讀取程式輸出的 <code>normalized</code> 是扣掉基線、過了門檻之後，再把每一張除以自己的最大值；所以同一張畫面裡可以比哪裡壓得重，不同張之間卻不能直接比。要跨張比較，文件建議保留原始讀值和基線，自己用固定的尺度正規化。GitHub 上有人問能不能量絕對力，repo 擁有者的回覆是：公開的設定沒有做絕對力校正；要做需要另外校正，3D-ViTac 論文附錄有一種做法。</p>
+<figure><div class="dd" data-dd="g_diag" data-h="490" data-title="訊號走過的五站，和每一站壞掉時畫面長什麼樣"></div></figure>
+<ul class="notes">
+<li>症狀、原因、修法都轉述自說明文件的 <a href="https://flexitac.github.io/doc/get-started/troubleshooting/" target="_blank" rel="noopener">Troubleshooting</a> 與 <a href="https://flexitac.github.io/doc/get-started/pyflexitac/" target="_blank" rel="noopener">PyFlexiTac</a> 兩頁。熱圖裡的按壓形狀、短路的是哪兩條線、哪一邊不亮，都是本站設定的例子（圖內標示「示意」）。</li>
+<li>第 5 步右邊的圖不是手畫的：本站把文件的讀取迴圈（找 AA 55、取固定長度、逐列排回）用 JavaScript 重寫，餵它 6 張合成畫面。這份合成資料刻意不讓讀值裡出現 AA 這個位元組；真實資料裡讀值可能碰巧等於開頭記號，結果會更亂。在這個示範裡：韌體 16 列、讀 12 列時 6 張都讀到，但最上面 4 列是空的、感測墊最後 4 列不見；韌體 12 列、讀 16 列時 6 張只讀到 3 張（文件的說法是畫面率約剩一半），列索引 12（從 0 算）開頭兩格是下一張的 AA 55；欄數設成 31 時按壓區逐列多偏一格，整塊變斜。三種症狀都和文件的症狀表相符。</li>
+<li>文件給的參考值（PyFlexiTac 的預設韌體）：12 × 32、2,000,000 baud 時大約 100 fps 以上，並註明那不是及格線。PyFlexiTac 預設在讀取程式第一次讀取時，取前 30 張各感測點的中位數當基線（也可以傳入存好的基線跳過這一步），預設高出基線 25 以上才算有接觸（硬體 repo 的 <code>fast_32_16.py</code> 用的門檻是 15）；所以開始讀取和重新校正時，要讓感測墊保持沒有外力，裝到彎曲的手指上之後要重新取基線。</li>
+<li>文件 FAQ 裡的幾個數字都是作者的經驗談，不是量測：軟性電路板和電路板下單到收到約 1–2 週；感測器「大約一年」沒有明顯劣化；建議一開始就多訂幾片備用。授權方面，硬體是 CC BY-NC 4.0（不含商業使用），PyFlexiTac 是 MIT。</li>
+<li>文件寫「排線接點朝錯面插入，會讓一整邊失效」，但沒有說是哪一邊、畫面長什麼樣，本站因此沒有畫這個情況。</li>
+</ul>
+<p>四個公開 repo 的 GitHub issue 與 pull request 一共 24 筆（2026-12-24 抓取）。下面挑出和「做得出來、讀得到」直接相關的幾筆。右欄是 repo 擁有者帳號（GitHub 標記為 OWNER）留言的摘要，由本站改寫；沒有留言的就照實寫沒有。</p>
+<p class="g-swipe">← 左右滑動查看完整表格 →</p>
+<div class="tablewrap"><table>
+<thead><tr><th>有人問</th><th>出處</th><th>repo 擁有者的回覆（摘要）</th></tr></thead>
+<tbody>
+<tr><td>能不能量絕對的力？</td><td><a href="https://github.com/FlexiTac/FlexiTac/issues/1" target="_blank" rel="noopener">FlexiTac #1</a></td><td>公開設定沒有做絕對力校正；可先把逐張正規化改成固定參數，要量絕對力仍需另外校正。實驗室多數感測器已用超過一年。</td></tr>
+<tr><td>畫面全是 0</td><td><a href="https://github.com/binghao-huang/3D-ViTac_Tactile_Hardware/issues/4" target="_blank" rel="noopener">3D-ViTac 硬體 #4</a></td><td>推測有地方短路；建議檢查接線、FPC 連接器和 Arduino 的位置。提問者後來回報可以用了，沒有說明原因。（這個 repo 是較早的 V1 硬體；回覆裡提到正常畫面率約 32 Hz。）</td></tr>
+<tr><td>要很用力才有讀數</td><td><a href="https://github.com/binghao-huang/3D-ViTac_Tactile_Hardware/issues/3" target="_blank" rel="noopener">3D-ViTac 硬體 #3</a></td><td>推測可能有地方短路，建議重做一次再試。</td></tr>
+<tr><td>想把 16×16 改成 8×16</td><td><a href="https://github.com/binghao-huang/3D-ViTac_Tactile_Hardware/issues/8" target="_blank" rel="noopener">3D-ViTac 硬體 #8</a></td><td>硬體不用改，沒用到的通道忽略即可，在 Python 端裁切；整欄一起亮時先查短路，特別是導電紗線。</td></tr>
+<tr><td>Python 和 ROS 兩支讀取程式的關係</td><td><a href="https://github.com/binghao-huang/3D-ViTac_Tactile_Hardware/issues/5" target="_blank" rel="noopener">3D-ViTac 硬體 #5</a></td><td>是兩套各自獨立的實作，同時執行會出問題。</td></tr>
+<tr><td>能不能改成電容式？</td><td><a href="https://github.com/binghao-huang/3D-ViTac_Tactile_Hardware/issues/7" target="_blank" rel="noopener">3D-ViTac 硬體 #7</a></td><td>電路部分也許可以沿用、感測的部分要換，但回覆者表示不確定。</td></tr>
+<tr><td>自己的機器人轉接件，重心和重量怎麼取得？</td><td><a href="https://github.com/YolandaXinyueZhu/touch_in_the_wild/issues/6" target="_blank" rel="noopener">Touch in the Wild #6</a></td><td>重心由 CAD 軟體計算，重量用秤量。</td></tr>
+<tr><td>手部版本的 FPC 檔案、小型讀取板提案、序列埠參數與過期畫面的修改</td><td><a href="https://github.com/FlexiTac/FlexiTac/issues" target="_blank" rel="noopener">FlexiTac #2、#3、#4</a></td><td>抓取時三則都還沒有任何回覆。</td></tr>
+<tr><td>為什麼不用兩顆多工器、1 mm 間距連接器的修改</td><td><a href="https://github.com/binghao-huang/3D-ViTac_Tactile_Hardware/issues" target="_blank" rel="noopener">3D-ViTac 硬體 #9、#11</a></td><td>抓取時沒有任何留言（#11 是一筆 pull request）。#10（排針與連接器不合）只有一則非擁有者帳號的留言。</td></tr>
+</tbody></table></div>
+<p>24 筆裡，15 筆有 OWNER 帳號的留言，7 筆沒有任何留言，2 筆只有其他身分標記的留言（本站無法從標記判斷留言者是不是團隊成員）。其餘沒列出的多半是在問資料集、模型權重和釋出時間。文件另外指向 Discord 伺服器提問；那裡需要登入帳號，本站沒有讀到內容，所以這一節不包含 Discord 上的討論。</p>
+</section>
+
+<section id="eco">
+<h2><span class="n num">9</span>誰在用？每個專案各自回答了什麼問題？</h2>
+<p>專案首頁有一條時間軸，開頭寫了一句話：每個專案測的是低成本觸覺陣列的一個開放問題，答案再變成開放平台的一部分。這一節照那條時間軸走一遍：先是原作者團隊自己的三篇論文，再是硬體和軟體的開源，然後是首頁歸在「社群」的研究（其中有的和原團隊有共同作者）。</p>
+<p>讀這條時間軸要帶著兩個提醒。第一，它是專案自己整理的清單。本站提醒：清單沒有提供「所有嘗試」這個分母，所以它說明有人用這個感測器做了什麼，不能用來估計用了之後成功的機會；卡片上的月份是會議或公開的時間，也不代表誰最早採用。第二，下面表格裡的數字都是各篇作者自己報告的，比較對象各不相同，而且多半是整套方法對基線的差距，不是「只加上觸覺」的效果。主要結果已經和清單收錄的論文摘要核對過；另外引用清單註記的數字（例如 DexFLEX 拿掉觸覺的那一個）會個別標明。本站沒有重現任何一個。</p>
+<p>圖的最後一步換一個來源：說明文件所連結的 Awesome-FlexiTac 清單。它收得比首頁寬，除了直接用 FlexiTac 的，也列出受它啟發的設計和更早的前身。</p>
+<figure><div class="dd" data-dd="g_eco" data-h="520" data-title="首頁時間軸的 19 張卡片，和 Awesome-FlexiTac 清單的 38 張"></div></figure>
+<ul class="notes">
+<li>日期、發表處、順序都照專案首頁的時間軸；首頁自己註明日期用的是會議舉辦月份或首次公開的月份。每一列的說明是本站用白話改寫的，不是原文。</li>
+<li>首頁在 CoRL 2026 那一排寫「7 works」，卡片有 8 張：7 件會議作品，加上同月發布的 FlexiTac-Gen（標的是平台）。</li>
+<li>LeFlexiTac 是專案頁加部落格文章，不是經同行評審的論文。ViTaS 在清單的註記裡用的是 V1 感測器。TAC-LOCO 的卡片標 CoRL 2026，清單的資料檔另有一處註記寫審查中；本站照首頁寫。</li>
+<li>FlexiTac V2 在首頁只寫了年份 2025，所以圖上畫成橫跨 2025 的一條線，不是一個點。首頁寫 V2 一片約 3 分鐘、2.5 美元；技術報告寫每片約 5 分鐘。兩個數字本站都沒有實測。</li>
+<li>最後一步的三組長條是本站數 Awesome-FlexiTac 清單（2026-12-11 的版本）卡片上的標籤得到的。清單沒有「用在哪種機器人上」這個欄位，本站沒有自行分類。清單網址：<a href="https://binghao-huang.github.io/Awesome-FlexiTac/" target="_blank" rel="noopener">Awesome-FlexiTac</a>。</li>
+</ul>
+<p class="g-swipe">← 左右滑動查看完整表格 →</p>
+<div class="tablewrap"><table>
+<thead><tr><th>時間</th><th>專案</th><th>首頁標示</th><th>它測的問題（本站改寫）</th><th>作者自述的結果</th></tr></thead>
+<tbody>
+<tr><td>2024.10</td><td><a href="https://binghao-huang.github.io/3D-ViTac/" target="_blank" rel="noopener">3D-ViTac</a></td><td>CoRL 2024</td><td>觸覺點和相機點雲放進同一個 3D 空間，策略會不會更準？</td><td>見後面的章節</td></tr>
+<tr><td>2025.07</td><td><a href="https://binghao-huang.github.io/touch_in_the_wild/" target="_blank" rel="noopener">Touch in the Wild</a></td><td>NeurIPS 2025</td><td>把感測墊裝上手持夾爪，能不能到實驗室外大量收觸覺示範？</td><td>見後面的章節</td></tr>
+<tr><td>2025.10</td><td><a href="https://binghao-huang.github.io/vt_refine/" target="_blank" rel="noopener">VT-Refine</a></td><td>CoRL 2025</td><td>觸覺能不能模擬到足以在模擬裡用強化學習微調，再搬回真機？</td><td>見後面的章節</td></tr>
+<tr><td>2026.05</td><td><a href="https://tna001-ai.github.io/LeFlexiTac/index.html" target="_blank" rel="noopener">LeFlexiTac</a></td><td>平台</td><td>便宜的 SO-100／101 手臂加上觸覺，現成的策略會不會變好？</td><td>見下一節</td></tr>
+<tr><td>2026.06</td><td><a href="https://arxiv.org/abs/2509.23468" target="_blank" rel="noopener">Policy Consensus</a></td><td>ICRA 2026</td><td>各感測各訓練一個策略再合議，能不能避免視覺蓋過觸覺？</td><td>首頁未列數字</td></tr>
+<tr><td>2026.06</td><td><a href="https://arxiv.org/abs/2602.11643" target="_blank" rel="noopener">ViTaS</a></td><td>ICRA 2026</td><td>視覺和觸覺直接串接是不是好的融合方式？</td><td>12 個模擬、3 個真實環境</td></tr>
+<tr><td>2026.09</td><td><a href="https://arxiv.org/abs/2607.15448" target="_blank" rel="noopener">VTAP Gripper</a></td><td>IROS 2026</td><td>指尖觸覺加上會動、有感測的手掌，夾爪能不能做手內操作？</td><td>首頁未列數字</td></tr>
+<tr><td>2026.09</td><td><a href="https://arxiv.org/abs/2604.27224" target="_blank" rel="noopener">Tactile Quadruped</a></td><td>IROS 2026</td><td>四足機器人邊走邊操作：人類示範學高層策略，加上模擬裡訓練的觸覺感知全身控制，做不做得到？</td><td>整套方法比純視覺與視觸覺基線平均高 28.54%</td></tr>
+<tr><td>2026.09</td><td><a href="https://arxiv.org/abs/2603.12665" target="_blank" rel="noopener">TacVLA</a></td><td>IROS 2026</td><td>VLA 是不是只該在有接觸時才看觸覺？</td><td>首頁未列數字</td></tr>
+<tr><td>2026.11</td><td><a href="https://arxiv.org/abs/2604.28156" target="_blank" rel="noopener">FlexiTac</a></td><td>CoRL 2026 Demo Track</td><td>平台本身的技術報告。</td><td>見前面的章節</td></tr>
+<tr><td>2026.11</td><td><a href="https://arxiv.org/abs/2606.11743" target="_blank" rel="noopener">TacCoRL</a></td><td>CoRL 2026</td><td>結合模擬與真實資料訓練，再在模擬裡做強化學習（不在真機上線上試錯），能不能讓 VLA 更會用觸覺？</td><td>四個雙臂任務平均成功率：基線 50.0%，所提方法 72.5%</td></tr>
+<tr><td>2026.11</td><td><a href="https://arxiv.org/abs/2606.13232" target="_blank" rel="noopener">WT-UMI</a></td><td>CoRL 2026</td><td>全身穿戴的觸覺介面，能不能教人形機器人控制力道？</td><td>首頁未列數字</td></tr>
+<tr><td>2026.11</td><td><a href="https://dex-flex.github.io/" target="_blank" rel="noopener">DexFLEX</a></td><td>CoRL 2026</td><td>把上層指令當成意圖、再挑接觸穩定的動作，靈巧手的控制會不會更穩？</td><td>整個控制器的真機遙操作成功率 29.2% → 78.3%；清單註記：拿掉觸覺是 59.2%</td></tr>
+<tr><td>2026.11</td><td><a href="https://arxiv.org/abs/2607.10132" target="_blank" rel="noopener">TAC-LOCO</a></td><td>CoRL 2026</td><td>四足的腿、手臂、夾爪用一個帶觸覺輸入的控制器，能不能邊走邊穩穩抓住？</td><td>夾持力減少 47%，物體掉落率低於 1%（摘要未寫比較對象）</td></tr>
+<tr><td>2026.11</td><td><a href="https://github.com/BG2CRW/vita-force" target="_blank" rel="noopener">ViTaForce</a></td><td>CoRL 2026</td><td>觸覺、視覺、末端受力兩兩配對預訓練，對精密組裝有沒有幫助？</td><td>三個任務比只用視覺高 50、48、40 個百分點</td></tr>
+<tr><td>2026.11</td><td><a href="https://arxiv.org/abs/2606.31236" target="_blank" rel="noopener">TactX</a></td><td>CoRL 2026</td><td>在一種觸覺感測器上訓練的策略，能不能直接換到另一種？</td><td>平均成功率 45.9%（只用視覺是 27.5%）</td></tr>
+</tbody></table></div>
+<p>表格只列有論文或專案頁的 16 張卡片；時間軸上另外三張（V2 硬體、全面開源、FlexiTac-Gen）是平台本身的里程碑。前三篇和 LeFlexiTac 連到專案頁（前三篇後面各有專章）；其餘優先給 arXiv，沒有 arXiv 編號的給首頁所連的專案頁或 repo。</p>
+</section>
+
+<section id="vla">
+<h2><span class="n num">10</span>觸覺怎麼接進 VLA？</h2>
+<p>VLA（vision-language-action）模型吃影像和一句文字指令，吐出機器人動作。FlexiTac 的說明文件有一頁專門講怎麼替它加觸覺，介紹的是 LeFlexiTac 專案在 Pi0.5 和 SmolVLA 兩個模型上的做法。這兩個模型的視覺語言骨幹都已經從大量圖文資料學過（Pi0.5 另外用了多種機器人和網路上的資料），LeFlexiTac 是在這上面再加一路觸覺輸入。所以問題是：觸覺要從哪裡插進去？</p>
+<p>做法出奇地小。觸覺圖不經過影像編碼器；它自己走一個小型卷積網路，變成幾個 token，和影像 token、文字 token 接成同一串。Pi0.5 用 32 個觸覺 token，整個模型一起訓練；SmolVLA 只用 4 個，而且把視覺語言模型凍結，只訓練 action expert、觸覺 CNN 和關節位置的線性層。加上觸覺多出的參數，文件寫的是 Pi0.5 約 300 萬（模型本體 36 億）、SmolVLA 約 100 萬（本體 4.5 億）。</p>
+<p>成績方面要分清楚來源。下圖最後一步的成功次數是 LeFlexiTac 專案頁公布、由說明文件轉述的，每格只有 30 次；本站沒有執行任何訓練或測試，只用公布的次數重算了統計檢定。</p>
+<figure><div class="dd" data-dd="g_vla" data-h="460" data-title="觸覺怎麼變成 token、接進 Pi0.5 和 SmolVLA，以及公布的成績"></div></figure>
+<ul class="notes">
+<li>token 數、哪些部分凍結、參數量、訓練步數，都轉述自說明文件的 <a href="https://flexitac.github.io/doc/robot-learning/vla/" target="_blank" rel="noopener">VLA with touch</a>。文件自己說明兩張架構圖是依 LeFlexiTac 的程式碼重畫的；本站沒有另外下載 LeFlexiTac 的程式來核對。</li>
+<li>「觸覺佔整串的比例」（Pi0.5 約 6.6%，SmolVLA 約 3.4%）是本站用文件的 token 數算的，而且文字 token 取的是上限，實際指令較短時比例會高一些。</li>
+<li>本站重算：假設有觸覺和沒有觸覺兩組試驗互相獨立，用雙尾 Fisher 精確檢定。Pi0.5 試管 27/30 對 20/30，p = 0.0575；SmolVLA 試管 28/30 對 20/30，p = 0.0211；Pi0.5 插銷 21/30 對 16/30，p = 0.2882；SmolVLA 插銷 25/30 對 14/30，p = 0.0061；SmolVLA 取筆 28/30 對 18/30，p = 0.0048。未校正時五組裡三組低於 0.05；用 Bonferroni 校正五次比較後，剩 SmolVLA 的插銷和取筆兩組。公開的只有加總後的次數，本站無法確認兩組試驗是否配對。方向一致（有觸覺都比較高），但每格 30 次能說的就是這麼多。</li>
+<li>訓練成本，文件的說法：Pi0.5 訓練 150,000 步，需要 80 GB 以上的 GPU，LeFlexiTac 是預留一張 H200 共 15 小時；SmolVLA 訓練 40,000 步，A100 上約 8 小時是 LeRobot 文件的估計，不是 LeFlexiTac 量的。文件在 Pi0.5 的訓練教學裡提到：LeFlexiTac 試過只訓練 action expert、用 LoRA、或把學習率加倍，成功率都偏低。</li>
+<li>部署時的一個陷阱，出自文件 Pi0.5 的部署教學：執行指令漏列 <code>--robot.tactile_sensors</code> 時，策略仍會執行，卻沒有使用觸覺，也不會警告。（文件談的是指令漏列；感測器中途斷線時會怎樣，文件沒有說。）同一段還提到：想更快對接觸反應，可以改成每 10 個動作重新預測一次；模型預測時機器人停著等，所以這樣做需要夠快的 GPU。</li>
+<li>文件公開的範例資料集是 64 次試管插入，並註明 LeFlexiTac 公布的試管任務策略是用較早錄製的資料訓練的，照著這份資料做不一定得到同樣的成功率。</li>
+</ul>
+
+
+
+
+
+
+</section>
+
+<p class="part">第三部分　在真機上用觸覺學習</p>
+<section id="repr">
+<h2><span class="n num">11</span>一格壓力圖，要怎麼交給策略？</h2>
+<p>感測器每一刻吐出一格數字：一片墊 12 × 32 = 384 個讀值（較早的 V1 是 16 × 16）。機器人策略要用它，得先決定「長什麼樣子交進去」。FlexiTac 的說明文件把現有做法整理成兩種基本形式和四條路線；這一節拿同一個接觸，把四條路各走一遍。</p>
+<p>兩種形式差在「位置」寫在哪裡。留在 2D，圖裡只記錄墊內的接觸位置與形狀；要推估接觸在空間的哪裡，策略還得結合其他資訊，例如關節角或末端位姿。抬到 3D，每一格直接帶著座標；代價是關節角、墊子的安裝位置、相機外參都要準。四條路線就是這兩種形式，配上不同的編碼器和訓練方式。</p>
+<p>說明文件自己有一句提醒值得先記著：哪一種比較好，要在你的任務上測。後面兩篇論文也都只在各自的任務上比過。</p>
+<figure><div class="dd" data-dd="l_repr" data-h="450" data-title="同一格壓力圖走四條路線：分開編碼、同一個 3D 空間、預訓練特徵、各自成策略再合議"></div></figure>
+<ul class="notes">
+<li>四條路線的名稱、適用情境和 LeFlexiTac 的數字（3 層卷積、通道 32／64／128、ACT 4 個 token、Diffusion Policy 64 個數）都轉述自 FlexiTac 說明文件的 <a href="https://flexitac.github.io/doc/robot-learning/imitation-learning/" target="_blank" rel="noopener">Imitation learning with touch</a> 與其子頁；本站沒有另外讀 LeFlexiTac 與 Policy Consensus 的程式來核對。</li>
+<li>正規化會決定「讀值」到底代表什麼。說明文件的說法：現行讀取程式的 <code>normalized</code> 輸出，有接觸後把整格除以自己的峰值，留得住接觸的形狀、留不住壓得多重；力道重要時，它建議把原始值和基準值也錄下來。本站另外查了兩套較早的公開讀取程式（3D-ViTac 的 V1 ROS 節點、Touch in the Wild 的機器人端）：先減掉基準值和一個門檻；整格峰值還沒到門檻時除以固定常數，到了門檻才除以該格的峰值，之後再做時間平滑。所以正規化後的讀值不能直接當成絕對力，但仍可能留下部分強弱線索。兩篇論文都沒有寫出實驗實際用的正規化公式。</li>
+<li>Policy Consensus 那三個成功率（35%、5%、65%）是說明文件轉述的；說明文件註明該論文沒有寫試驗次數，所以無法算信賴區間。</li>
+<li>說明文件那張「有沒有觸覺」的對照表（都是「整個任務」：蒸蛋 11/20 → 17/20、備水果 9/20 → 16/20、收試管 5/20 → 17/20）和兩篇論文的表一致（本站核對）。</li>
+</ul>
+</section>
+
+<section id="fuse3d">
+<h2><span class="n num">12</span>3D-ViTac：觸覺和視覺怎麼放進同一朵點雲？</h2>
+<p>3D-ViTac（CoRL 2024）用的是 V1 感測器：每根手指一片 16 × 16 的墊，256 格；雙臂四指共 1,024 格。它的想法是：相機的點雲已經在機器人基座座標系裡，那就把觸覺也搬進同一個座標系，讓每一格變成一個帶讀值的 3D 點。</p>
+<p>視覺那一半：三台深度相機的點雲合併、裁到工作區、用 farthest point sampling 降到 512 點。觸覺那一半：用關節角做 forward kinematics 算出夾爪在哪，再推到每一格的位置，讀值放在第 4 個數。兩種點併成一朵，各加一個「視覺或觸覺」的標記，交給 PointNet++ 壓成 256 個數，當作 Diffusion Policy 的條件，生成關節狀態序列（論文原文是 a sequence of robot joint states）。</p>
+<p>論文把網路每層的大小寫得很細，卻沒有寫一次預測幾步、執行幾步、去噪幾步、控制頻率；真機訓練程式也沒有公開。動畫裡這些地方照實留白。</p>
+<figure><div class="dd" data-dd="l_fuse3d" data-h="500" data-title="3D-ViTac：相機點雲 512 點加上每指 256 個觸覺點，合成 1,536 點，經 PointNet++ 交給 Diffusion Policy"></div></figure>
+<figure class="photo"><img src="figs/l_vitac_method.jpg" alt="3D-ViTac 論文圖 3：左為真實場景中兩隻夾爪夾著六角扳手；中為原始點雲取樣成視覺點、四片墊的壓力圖變成 3D 觸覺點；右為合併後的點雲經 PointNet++ 與 Diffusion Policy 輸出動作序列" loading="lazy"><figcaption>論文自己的流程圖：真實的點雲與四片墊的壓力圖。圖：Huang 等，3D-ViTac 圖 3（整張，縮小），CC BY 4.0。</figcaption></figure>
+<p class="orig"><strong>原圖怎麼看</strong>(a) 兩隻夾爪夾著一支六角扳手，下方小圖是四片墊貼在指面的樣子。(b) 上排：三台相機合併後的原始點雲，取樣成藍色的視覺點；下排：四片墊各一張 16 × 16 壓力圖（i–iv），旁邊是它們搬到 3D 後的樣子，紫色是沒受力的格子。(c) 兩種點合在一起，進 PointNet++ 和 Diffusion Policy。圖上寫的「Fast Point Sampling」，內文是 Farthest Point Sampling。</p>
+<ul class="notes">
+<li>三個頻率不要混在一起：感測器讀取最高約 32.2 FPS，ROS 節點以 30 Hz 發布觸覺，整套資料（含三台相機）以 10 Hz 記錄。論文說降到 10 Hz 是為了處理三台相機的影像。</li>
+<li>格距：論文內文寫每個感測點「3 mm²」；圖 2 標的感測區是 4.8 cm × 4.8 cm，除以 16 格是 3 mm 的間距（本站推算），專案首頁也寫 3 mm grid。論文寫的「3 mm²」是面積，和格距不是同一個物理量，原意未能確認；動畫用的是約 3 mm 的格距。</li>
+<li>關節角有沒有另外餵給策略？論文實驗一節說策略整合視覺、觸覺、本體感覺三種模態；方法一節只寫以合併後的點雲為條件，關節角是拿來算觸覺點位置的。FlexiTac 說明文件的讀法是「只以點雲為條件」。</li>
+<li>墊子在夾爪上的位置要先知道。3D-ViTac 論文只寫 forward kinematics；FlexiTac 技術報告（arXiv 2604.28156，3.1 節）補了一句：需要一次性校正墊子相對夾爪的位置。</li>
+<li>示範用 ALOHA 式的主從遙操作收集（兩台主手臂帶兩台從手臂），操作者看得到即時的觸覺畫面。</li>
+</ul>
+</section>
+
+<section id="vitac-results">
+<h2><span class="n num">13</span>加了觸覺，成功率高多少？證據有多強？</h2>
+<p>論文在四個雙臂任務上比了五種輸入：只有 RGB、RGB 加觸覺圖、只有點雲、點雲加觸覺圖、點雲加 3D 觸覺點（它的方法）。每種方法在每個任務試 20 次。把四個任務加起來，「整個任務」的成功次數依序是 40、55、46、50、68（各 80 次，本站加總）。</p>
+<p>20 次很少：成功 17 次，95% 信賴區間是 62%～97%。這一節的區間與 p 值都是本站重算（Clopper–Pearson 區間、雙尾 Fisher 檢定，未做多重比較校正）；論文沒有做檢定。一個任務一個任務比，16 格裡只有 5 格 p &lt; 0.05。本站把四個任務合起來看：點雲再加一支獨立 CNN 讀的觸覺圖，沒測到顯著改善（46 → 50，p = 0.63）；改成帶空間座標的 3D 觸覺點、和視覺點進同一個點雲編碼器後，成功次數較高（50 → 68，p = 0.002）。這一步同時換了表示法和融合架構，實驗分不出兩者各自的貢獻。</p>
+<p>另有兩件事要分清楚。消融裡 8 × 8 和 16 × 16 的觸覺解析度分不出高下。「示範者看得到觸覺畫面」那個實驗，量的是完成任務的秒數，不是策略的成功率。</p>
+<figure><div class="dd" data-dd="l_vitac" data-h="500" data-title="3D-ViTac 的成功次數、本站重算的 p 值與 95% 信賴區間、消融、單臂任務，以及這些數字涵蓋的範圍"></div></figure>
+<figure class="photo"><img src="figs/l_vitac_tacabl.jpg" alt="3D-ViTac 論文圖 6：蒸蛋與收六角扳手兩個任務，各五組柱狀圖，比較沒有觸覺、4 × 4、8 × 8、二值 16 × 16、連續 16 × 16 五種觸覺輸入在三個步驟與整個任務的成功率" loading="lazy"><figcaption>觸覺種類的消融；動畫第 3 步的下五列由本站依這張圖柱子上的標示換算（× 20），上三列取自表 2。圖：Huang 等，3D-ViTac 圖 6（整張），CC BY 4.0。</figcaption></figure>
+<figure class="photo"><img src="figs/l_vitac_human.jpg" alt="3D-ViTac 論文圖 5：十位新手在蒸蛋與收六角扳手兩個任務連做五次的完成時間曲線，分成看得到觸覺畫面與看不到兩組，並畫出各組平均與專家的時間" loading="lazy"><figcaption>縱軸是完成時間（秒），不是成功率。圖：Huang 等，3D-ViTac 圖 5（整張），CC BY 4.0。</figcaption></figure>
+<p class="orig"><strong>原圖怎麼看</strong>上圖每組五根柱子由左到右是：沒有觸覺、4 × 4、8 × 8、二值 16 × 16、連續 16 × 16；最右一組才是整個任務。下圖淡色細線是每位新手，粗線是兩組各自的平均，虛線是專家。蒸蛋那格，有觸覺畫面的一組平均從約 83 秒降到約 44 秒，沒有的一組從約 88 秒到約 64 秒（本站讀圖，論文沒有給數字）；收六角扳手那格，兩條平均線幾乎重疊。</p>
+<ul class="notes">
+<li>論文歸納觸覺的三個好處：知道有沒有接觸、該用多少力；被遮住時仍知道物體在手裡的狀態；有把握進到下一個階段。這些是作者觀察失敗案例後的定性說明（例如沒觸覺時蛋掉下來、一次夾太多葡萄而捏破、手卡在袋子裡不往下走）。</li>
+<li>只有觸覺點、沒有相機時，整個任務的成功率是 0.10 與 0.15（換算為 2 次與 3 次）：仍有少數成功，但遠低於有相機的設定。表 2 與圖 6 沒有另外寫試驗次數，本站沿用主實驗的每組 20 次來換算次數、區間與檢定。</li>
+<li>圖 5 被論文稱為「觸覺回饋提升示範資料品質」。圖上能直接看到的是新手做得比較快（而且只在蒸蛋明顯）；資料品質有沒有變好、訓練出來的策略有沒有變好，論文沒有另外測。</li>
+<li>表 3 的換感測器測試（換一組新的 20/20、位置稍微移動 18/20）只在取下燈泡這一個任務上做。</li>
+</ul>
+</section>
+
+<section id="wild">
+<h2><span class="n num">14</span>Touch in the Wild：怎麼在實驗室外收觸覺資料，再拿來預訓練？</h2>
+<p>3D-ViTac 的資料全靠遙操作，在實驗室裡一段一段收。Touch in the Wild（專案首頁標為 NeurIPS 2025）換了個做法：把感測墊裝到一支手持夾爪上，像 UMI 那樣帶出門。它用 V2 的軟性電路板感測墊（12 × 32 格，每格 2 × 2 mm²），加一台 GoPro 魚眼相機；整支含電池約 962 g。</p>
+<p>收回來 260 萬組以上的影像–觸覺配對，先拿來預訓練一個編碼器。題目是「遮住再補」：兩片墊的讀值疊成一張 24 × 32 的圖、切成 48 個小塊，隨機遮掉六到八成，模型要看著相機影像，把整張觸覺圖補回來。論文選重建而不選對比式學習的理由，是後者容易壓掉觸覺裡細微的幾何訊號；這一點論文沒有做實驗比較。</p>
+<p>預訓練完，拿掉解碼器，把編碼器接到 Diffusion Policy 上，用各任務 105 到 197 段手持夾爪的示範微調，最後交給 xArm 850 執行：機器人端用的是 xArm Gripper（依說明文件），裝上和手持端相同的感測配置（兩片感測墊加魚眼相機）。程式是公開的，所以細節可以對照：大方向和論文一致，有幾處小差別，動畫裡分別標出。</p>
+<figure><div class="dd" data-dd="l_wild" data-h="500" data-title="Touch in the Wild：手持夾爪與資料集、24 × 32 觸覺圖與 48 個小塊、隨機遮蔽、聯合編碼器與重建、接上擴散策略在 xArm 850 執行"></div></figure>
+<figure class="photo"><img src="figs/l_wild_system.jpg" alt="Touch in the Wild 論文圖 2：左為戶外用手持夾爪收資料並顯示左右兩片墊的壓力圖；中為手持夾爪的構造，標出魚眼相機、讀取板 23 Hz、軟性感測墊 2.5 cm × 6.4 cm 與三層疊構厚度；右為 xArm 850 機器人端，感測配置與手持端相同" loading="lazy"><figcaption>真實的手持夾爪與機器人端。圖：Zhu、Huang、Li，Touch in the Wild 圖 2（整張，縮小），CC BY 4.0。</figcaption></figure>
+<figure class="photo"><img src="figs/l_wild_recon.jpg" alt="Touch in the Wild 論文圖 5：四個例子，各一列，由左到右是魚眼影像、被遮的左右觸覺圖、視覺自注意力熱圖、模型重建的觸覺圖、真實觸覺圖；上兩列是訓練分布內，下兩列是分布外" loading="lazy"><figcaption>預訓練的定性結果，共四個例子。圖：Zhu、Huang、Li，Touch in the Wild 圖 5（整張，縮小），CC BY 4.0。</figcaption></figure>
+<p class="orig"><strong>原圖怎麼看</strong>下圖每一列是一個例子，五欄由左到右：相機影像（輸入）、被遮掉大半的左右兩片觸覺圖（輸入，黑色是被遮的小塊）、ViT 最後一層的自注意力熱圖、模型補出來的觸覺圖、沒遮的真實觸覺圖（模型看不到）。論文把上兩列標為訓練分布內、下兩列標為分布外。四個例子裡，熱圖都落在夾爪和物體接觸的地方；這是挑出來展示的例子，論文沒有量化整個測試集的注意力是否都對準接觸區。</p>
+<div class="yt" data-yt="gMoedqqJ0Rg" data-start="18">手持夾爪長什麼樣、怎麼拿著收資料</div>
+<ul class="notes">
+<li>對時的兩種說法：論文硬體一節寫觸覺畫面「直接在微控制器上打時間戳」，同一節的同步流程又寫每個封包帶的是主機時鐘的時間戳。公開的後處理程式做的是：對影片每一格，取時間上不晚於它的最近一筆觸覺；5 秒內找不到，就放棄這段影片。</li>
+<li>公開程式補充的實作細節與預設值差異（動畫裡各自標了出處）：論文說 95% 的樣本會遮蔽；公開程式每個 batch 抽一次，同一批的遮蔽塊數相同、位置各自隨機，每筆樣本被遮的機率不變。公開的預訓練程式每段示範每 5 幀只取 1 幀，論文沒有說明取樣間隔，所以「260 萬組以上」是資料集的規模，不等於程式每個 epoch 實際取用的組數；下游設定檔的預設是 CLIP 學習率 2e-5、訓練 200 個 epoch，論文寫 3e-5、60 個 epoch。</li>
+<li>官方影片的旁白把感測墊描述成壓阻膜夾在兩組導電紗線之間；論文寫的是用軟性電路板電極取代 3D-ViTac 的金屬線電極。本站以論文和圖 2 為準。</li>
+<li>公開的資料與模型：示範與預訓練資料在 Hugging Face（預訓練那一包約 88 GB，依說明文件），預訓練好的編碼器也已釋出；戶外資料只有影像和觸覺、沒有動作軌跡（作者在 GitHub issue 的回覆）。手持端的資料收集程式在另一個 repo，本站沒有讀到。</li>
+<li>要照做的門檻：說明文件提醒它需要較舊的「文字輸出」韌體（每格 16 行、每行 32 個數），現行韌體送的是二進位格式，而它的 repo 沒有附對應的韌體。</li>
+</ul>
+</section>
+
+<section id="wild-results">
+<h2><span class="n num">15</span>預訓練幫了多少？換到機器人上還行嗎？</h2>
+<p>四個任務：從盒子裡取出試管、靠著試管架扶正、插進去；把鉛筆轉正後插進削鉛筆機；用滴管把液體從一個容器移到另一個；擦掉白板上的兩筆字。四種策略都另外輸入機器人的本體感覺（末端位姿、夾爪開度），差在影像和觸覺怎麼用：「只用視覺」（論文稱 Vision-Only）不給觸覺；「直接串接」讓觸覺走一個 CNN，再和影像特徵接在一起；第三種用聯合編碼器，但不做視觸覺預訓練（影像那一支仍從 CLIP 的權重起步）；第四種是聯合編碼器加視觸覺預訓練。這一節說的「預訓練」都專指這個視觸覺預訓練。每格 20 次。四個任務合計，「整個任務」的成功次數依序是 36、47、57、66（各 80 次，本站加總）。</p>
+<p>以下的 p 值是本站重算（雙尾 Fisher，四任務合計的簡化模型，未做多重比較校正）。完整方法對只用視覺，差距很清楚（p &lt; 0.001）；只用視覺對還沒做視觸覺預訓練的聯合編碼器（36 對 57），也已經顯著（p = 0.0013）。但「預訓練」這一步本身，在主表上是 57 → 66，p = 0.13；四個任務單獨看也都不顯著。差距最大的地方在收試管的消融實驗：只給 30 段示範時，不預訓練的策略扶正試管的成功率是 0，預訓練的是 0.90（本站讀圖；依每組 20 次換算是 0 對 18 次）。這個消融只做了收試管一個任務。</p>
+<p>接下來的失敗案例與注意力圖，屬於作者的定性觀察：只用視覺的策略靠軟木塞的顏色判斷試管方向，換成淺色軟木塞就混淆；移液時常跳過「擠出」這一步；直接串接的策略擦白板時壓得太用力，觸發安全停止。注意力圖顯示預訓練過的編碼器看夾爪和物體，沒預訓練的看背景；每種各三個例子。</p>
+<figure><div class="dd" data-dd="l_wildres" data-h="500" data-title="Touch in the Wild 的成功次數、本站重算的 p 值與 95% 信賴區間、低資料量消融、換感測器與留出任務，以及這些數字涵蓋的範圍"></div></figure>
+<figure class="photo"><img src="figs/l_wild_ablation.jpg" alt="Touch in the Wild 論文圖 7：收試管任務的八張小圖，上排是訓練 10、20、30、60 個 epoch，下排是用 30、60、100、197 段示範；每張畫出有無預訓練兩條線在抓取、扶正、插入三步的成功率" loading="lazy"><figcaption>動畫第 3 步的數值是本站從這張圖讀出的成功率，再依每組 20 次換算成次數。圖：Zhu、Huang、Li，Touch in the Wild 圖 7（整張，縮小），CC BY 4.0。</figcaption></figure>
+<figure class="photo"><img src="figs/l_wild_attn.jpg" alt="Touch in the Wild 論文圖 10：收試管任務中，有預訓練與沒有預訓練的策略各三個時刻的 ViT 自注意力熱圖；有預訓練的集中在夾爪與試管，沒有預訓練的散在桌緣與盒子邊界" loading="lazy"><figcaption>微調後的注意力熱圖，兩種策略各三個例子。圖：Zhu、Huang、Li，Touch in the Wild 圖 10（整張，縮小），CC BY 4.0。</figcaption></figure>
+<p class="orig"><strong>原圖怎麼看</strong>上圖每張小圖的橫軸是任務的三步（抓取、扶正、插入），橘線有預訓練、藍線沒有；上排固定 197 段示範改 epoch，下排固定 60 個 epoch 改示範數。右上和右下兩張是同一個設定（197 段、60 個 epoch），但畫出來的值不一樣。下圖的熱圖越紅，代表影像編碼器越注意那裡。</p>
+<div class="yt" data-yt="gMoedqqJ0Rg" data-start="200">四個任務上，完整方法和只用視覺的策略並排比較</div>
+<ul class="notes">
+<li>「w/o Cross-Attention」這個對照組的名字容易誤會：它不是只拿掉注意力層，而是把整個聯合編碼器換成「CNN → 512 維，直接串接」，因此也沒有視觸覺預訓練。它和下一列之間同時差了融合方式與觸覺特徵的來源。</li>
+<li>這篇的步驟欄不能一律當成累計成功率（例如插鉛筆只用視覺：扶正 0.50、插入 0.65）。3D-ViTac 的步驟欄雖然由左到右不增，論文也沒有交代計分方式。兩篇都以「整個任務」欄來比較最穩妥。</li>
+<li>論文附錄畫了下游訓練的損失曲線，說兩種策略收斂到相近的損失、真機成功率卻不同，並歸因於開環訓練與閉環執行的差別。這是作者的解釋，沒有另外的實驗去驗證。</li>
+<li>失敗型態（論文圖 11）：長時間猶豫、反覆扶正、插不進去；吸水過量、沒擠完；沒擦乾淨、用力過猛。</li>
+<li>論文圖 6 的標題是「Quantitative Results」，內容其實是四個任務的過程截圖；數字在表 1。</li>
+</ul>
+</section>
+
+
+
+
+
+
+
+<p class="part">第四部分　觸覺模擬與微調</p>
+<section id="sim">
+  <h2><span class="n num">16</span>模擬器裡的一格觸覺，是怎麼算出來的？</h2>
+  <p>這種感測器每個點量的是「這裡被壓得多重」，一個點就是一個數字。這讓它比用相機拍凝膠的光學式觸覺感測器好模擬。<a href="https://arxiv.org/abs/2510.14930">VT-Refine</a>（CoRL 2025）的作者指出，光學式的感測器仰賴內部照明，很難模擬得準；法向力的訊號則比較容易在模擬裡校正。</p>
+  <p>做法是不去模擬那張薄膜怎麼變形。模擬器讓硬的物體稍微「陷」進感測墊一點點，再看每個取樣點陷了多深、陷得多快，用一條彈簧加阻尼的公式換成力。這個做法沿用 NVIDIA 的 TacSL，跑在 Isaac Gym 上。</p>
+  <p>不過「那條公式」其實有三個版本：論文寫的、VT-Refine 公開程式裡的、還有後來移植到 Isaac Lab 的。三者不完全一樣，下面一步一步看；第 3 到 5 步的公式都照原始出處的寫法。第 4 步畫面上的數字是論文公式括號裡的量 <code>q = k_n·d + k_d·ḋ</code>，沒有畫力的方向，因為論文的正負號約定並不清楚（見文末核對）。</p>
+  <figure><div class="dd" data-dd="s_sim" data-h="520" data-title="模擬的觸覺讀數怎麼從穿入深度算出來"></div></figure>
+  <ul class="notes">
+    <li><strong>為什麼在 GPU 上便宜：</strong>每個點只做一次距離查詢和幾個乘法，點和點之間互不相干。論文說距離查詢由一個 GPU 核心函式完成，所有環境一起向量化，每個物理步算一次。公開的桌面版程式則是每個動作（6 個物理步）才算一次觸覺觀測：100 個環境時，每次觀測查 1536 × 100 = 153,600 個點；模擬時間每秒 10 次，就是 153.6 萬個點（本站計算）。</li>
+    <li><strong>論文和公開程式不一樣的地方：</strong>論文的法向力寫成 <code>f_n = −q·n</code>，其中 <code>q = k_n·d + k_d·ḋ</code>（k_n = 1.0、k_d = 3×10⁻³），動畫第 4 步顯示的就是 q；公開的 <code>tactile_sensor.py</code> 法向力的大小只有 <code>K_N × depth</code>（K_N = 1.0），找不到阻尼項。程式另外算了一個論文沒提的切向力 <code>min(K_T·|v_t|, μ·K_N·depth)</code>（K_T = 0.1、μ = 2.0），和法向力相加後，只取垂直墊面的分量輸出，沒有獨立的剪力通道。</li>
+    <li><strong>常數的單位：</strong>論文補充材料的表把深度標為公尺、法向力標為牛頓，但沒有另外列出 k_n、k_d 的單位。照公式，靜態壓進 0.9 mm 對應的模型力大小是 0.0009 N；真感測器的量測範圍約 0.2–10 N，目前沒有資料顯示這個數值和真感測器的絕對力一致。這個讀數之後會被正規化成 0 到 1 的比例值（見下一節）。</li>
+    <li><strong>沒有模擬的東西：</strong>論文明說不用剪力；公開程式雖然算了切向力，但只把它在墊面法線上的分量併進同一個讀數，沒有獨立的剪力輸出；Isaac Lab 移植版只有深度彈簧。三者都沒有的是：墊子本身的變形與接觸面積擴散、遲滯和潛變、點與點之間的串擾、每個點的個別差異。另外，公開的桌面版程式裡，每片墊子只對一個物體查距離：左臂的兩片只感覺得到插座，右臂的兩片只感覺得到插頭；碰到另一個零件、桌面或對面的手指，讀數都是 0。</li>
+    <li><strong>Isaac Lab 移植版不是論文的模擬器：</strong>它換了引擎（Isaac Sim 6.2／Isaac Lab 3.0＋Warp）、換了公式、取樣點的位置也不同；公開的版本只有一個環境，功能是重放軌跡和網頁遙操作，沒有強化學習訓練。<a href="https://flexitac.github.io/doc/">官方文件</a>自己註明讀數「沒有對真實感測器校正」。</li>
+  </ul>
+  <figure class="photo"><img src="figs/s_simrow.jpg" alt="VT-Refine 圖 2 下半：模擬畫面與四片觸覺影像、夾爪上的感測墊、彈簧阻尼模型示意" loading="lazy"><figcaption>模擬裡的兩隻夾爪和四片觸覺影像（左）；每個取樣點和物體之間，掛一組並聯的彈簧 k_n 和阻尼 k_d（右）。圖：Huang 等，VT-Refine 圖 2（局部，只取下半「Tactile Simulation」一列），CC BY 4.0。</figcaption></figure>
+  <figure class="photo"><img src="figs/s_simpipe.jpg" alt="VT-Refine 圖 9：手指模型上的感測墊連桿與法線、取樣點格子與穿入深度 d、彈簧阻尼系統" loading="lazy"><figcaption>論文補充材料的流程圖：(a) 感測墊在機器人模型裡是一個獨立的連桿；(b) 在它表面鋪 R × C 個取樣點，d 是穿入深度；(c) 每個點一組彈簧阻尼。圖：Huang 等，VT-Refine 圖 9（整張縮放，未裁切），CC BY 4.0。</figcaption></figure>
+  <div class="yt" data-yt="AEt30ttJ9A8" data-start="104">作者講解觸覺模擬：在夾爪表面取樣、查距離場、彈簧阻尼模型</div>
+</section>
+
+<section id="calib">
+  <h2><span class="n num">17</span>模擬的讀數，怎麼和真的對上？</h2>
+  <p>模擬算出來的讀數，主要是「穿入深度乘一個常數」，真感測器吐出來的是電路量到的數值，兩個本來不是同一種東西。要讓同一個策略兩邊都能用，論文做了兩件事：一是調模擬的常數，讓「壓多重 → 讀多少」的曲線和真的貼合；二是兩邊的讀數都過同一條正規化規則，壓到 0 到 1 之間。</p>
+  <p>校正只動兩個數，k_n 和 k_d。論文說先量真感測器的力–讀數曲線，再在模擬裡重放同樣的力，反覆調到兩條曲線的均方誤差最小，結果是 k_n = 1.0、k_d = 3×10⁻³。但論文沒有刊出這條曲線，所以下面第 1 步的曲線是示意。</p>
+  <p>第 2、3 步則是公開桌面版程式裡實際的正規化。把式子攤開、再做一點簡化（不計切向力、接觸幾何固定），會發現一件論文沒有講的事：只要這一幀的最大讀數達到雜訊門檻，共同的 K_N 因子就被約掉了。</p>
+  <figure><div class="dd" data-dd="s_calib" data-h="480" data-title="校正程序、正規化規則與證據"></div></figure>
+  <ul class="notes">
+    <li><strong>正規化的寫法，論文和程式不同：</strong>論文是每個點各自和門檻 τ 比，沒有給 τ 和固定值的數字。公開的桌面程式先把負值截成 0，再拿整片墊子這一幀的最大值去比：小於 0.0002 就除以固定值 0.0008，否則（包含剛好等於）除以這一幀的最大值。半人形的公開程式沒有門檻這一支：最大值大於 0 就除以它，全是 0 就維持 0。</li>
+    <li><strong>達門檻後，策略看不到絕對的力：</strong>在公開的桌面版程式裡，一幀的最大讀值達到門檻後，這一幀就被拉成最大值 = 1（半人形版沒有門檻，最大讀值大於 0 就是如此）。策略從觸覺點看到的是哪裡碰到、形狀怎樣、各點相對的輕重，不是絕對的力有多大。這是本站依公開的模擬程式推論的；真機端的程式沒有公開，論文只說兩邊用同一條規則。</li>
+    <li><strong>以公開桌面版程式的常數換算</strong>（K_N = 1.0，不計切向力，本站計算）：讀數是 K_N × 深度 × 投影係數，投影係數是物體表面法線在墊面法線上的分量。法線完全對齊時，門檻 0.0002 相當於壓進 0.2 mm，固定值 0.0008 相當於 0.8 mm；投影係數 0.8 時，壓進 0.2 mm 只讀到 0.00016，要到 0.25 mm 才達門檻。最大值跨過門檻的那一刻，原始讀值最大的那個點（法線對齊時就是最深的點）讀數會由接近 0.25 跳到 1.0。</li>
+    <li><strong>技術報告的說法：</strong>FlexiTac 技術報告（arXiv:2604.28156 預印本）說校正能「可量測地」改善微調穩定度、減少回到真機的落差，並說感測器在常用負載下大致線性。它沒有提供新的資料；能查到的證據就是下面這兩張圖。</li>
+  </ul>
+  <figure class="photo s-narrow"><img src="figs/s_hist.jpg" alt="VT-Refine 圖 4：真機與模擬感測讀數的直方圖，橫軸讀數 0 到 1，縱軸次數 0 到 500" loading="lazy"><figcaption>同樣的抓取動作，真機（藍）和模擬（橘）正規化讀數的分布；深色是兩者重疊的部分。最左一格超出縱軸上限。圖：Huang 等，VT-Refine 圖 4（整張縮放，未裁切），CC BY 4.0。</figcaption></figure>
+  <figure class="photo s-narrow"><img src="figs/s_calcurve.jpg" alt="VT-Refine 圖 10：有校正與沒有校正的模擬微調成功率曲線" loading="lazy"><figcaption>同一個預訓練策略，在校正過（綠）和沒校正（紅）的模擬裡微調。放大的地方是開頭：紅線先往下掉。圖：Huang 等，VT-Refine 圖 10（整張縮放，未裁切），CC BY 4.0。</figcaption></figure>
+  <p class="orig"><strong>原圖怎麼看</strong>直方圖要看的是兩種顏色有多少疊在一起。本站從圖上量每一格的高度：第一格兩邊都超出縱軸上限，不計；其餘 19 格逐格取較小值相加約 3,799，占真機合計（約 4,161）的 91%、模擬合計（約 4,069）的 93%；兩邊各自除以合計後再比，重疊約 92%。差最多的是 0.40–0.45 那一格（約 333 對 214）。訓練曲線的橫軸沒有標示單位：未校正的紅線開頭先掉，之後追上，中段（橫軸約 130–210，本站目測）有幾處高於綠線，結尾兩條接近。每種條件只展示一條曲線，沒寫是哪個零件，也沒有報告重複訓練的次數或差異的統計分析。</p>
+</section>
+
+<section id="refine">
+  <h2><span class="n num">18</span>30 次真機示範，怎麼變成會精密組裝的策略？</h2>
+  <p>任務是雙手各拿一個零件，在空中把插頭插進插座，間隙大約 2 mm。夾住之後，零件常在手裡滑一點、歪一點，而且正好被夾爪擋住，相機看不清楚。人做這種事靠的是手感：碰到、微調、再碰。</p>
+  <p>這種「碰了再調」的動作，很難靠示範教會。VT-Refine 的做法分三段：先用每個零件 30 次的真機示範，訓練一個同時看相機和觸覺的擴散策略；再把它搬進模擬，用強化學習大量試錯、微調；最後把微調過的策略直接放回真機。</p>
+  <p>中間那一段要成立，模擬就得給策略一樣的輸入，這就是前兩節的觸覺模擬存在的理由。</p>
+  <figure><div class="dd" data-dd="s_refine" data-h="480" data-title="真機示範、模擬微調、回到真機的三段流程"></div></figure>
+  <ul class="notes">
+    <li><strong>為什麼不直接在真機上做強化學習：</strong>公開的桌面版設定檔一輪就要 100 個環境各跑一回合（24 秒的模擬時間），合計 40 分鐘的機器人動作時間（本站計算），而且失敗的嘗試會撞、會卡；設定檔的上限是 2000 輪。論文圖 6 的橫軸標「Epochs」到 400，但沒有定義；論文另外寫每批資料要做 10 個 PPO epoch，所以圖上的一格不能直接換算成收集了幾輪。論文沒有寫實際訓練花了多久、用什麼硬體。</li>
+    <li><strong>為什麼不直接在模擬裡從零學：</strong>論文表 2 有這個對照組，十格成功率全部是 0.00。獎勵只在裝好時給 1 分，沒有示範帶路，幾乎碰不到那 1 分。</li>
+    <li><strong>論文與公開設定的差異及補充：</strong>不一致的有兩處：(1) 論文說零件隨機擺在 3 cm 的範圍，桌面設定檔是 ±1 cm（2 cm 見方），半人形是 ±1.5 cm；(2) 論文說模擬的點雲會加雜訊來模仿深度相機的抖動，公開的環境程式裡找不到這一步。論文留了條件的一處：正文和圖 3 把關節角（另經一個 MLP 編碼後串接）列為策略輸入，補充材料寫的是「若有本體感覺狀態」；公開的桌面設定檔沒有接這一路，半人形的有。論文沒給數字的一處：只說微調「最後 T_ft 步」去雜訊；設定檔是 DDIM 5 步、5 步都微調，兩者不衝突。另外，上面流程圖的數字以公開的桌面版（ALOHA）設定為例；半人形版只看 1 步觀測、觸覺 512 點、動作塊 4 步、上限 1000 輪。</li>
+    <li><strong>公開了什麼：</strong>NVlabs/vt-refine 有 Docker 環境、模擬環境和觸覺模型、訓練設定檔，以及約 909 MB 的預訓練資料下載腳本；沒有訓練好的權重，也沒有真機端收資料和部署的程式。依官方文件，儲存庫本身是 NVIDIA 的非商用授權，資料是 CC BY-NC 4.0，放模擬環境、觸覺模型和訓練程式的子模組是 MIT 授權。</li>
+  </ul>
+  <figure class="photo"><img src="figs/s_method.jpg" alt="VT-Refine 圖 3：第一階段真機預訓練與第二階段模擬微調的架構圖" loading="lazy"><figcaption>上：真機的點雲和觸覺點（紫色）進 PointNet，再進擴散策略。下：模擬裡生出同樣格式的觀測，同一個策略當成「演員」繼續訓練，旁邊多一個只看低維狀態的「評論家」。圖：Huang 等，VT-Refine 圖 3（整張縮放，未裁切），CC BY 4.0。</figcaption></figure>
+  <div class="yt" data-yt="AEt30ttJ9A8" data-start="217">真機影片：微調前後、有無觸覺的插入過程對照</div>
+</section>
+
+<section id="refine-results">
+  <h2><span class="n num">19</span>微調前後，差多少？</h2>
+  <p>論文用 AutoMate 資料集裡的五組插頭／插座。桌面雙臂（ALOHA 式，兩隻 6 軸手臂）五組都做，真機和模擬各一張表；半人形（兩隻 7 軸 Kinova Gen3）做其中三組，只有真機的數字。每一組都比四個策略：只有視覺或視覺＋觸覺，預訓練或微調後。</p>
+  <p>先講結論：微調之後每一格都進步；平均而言，加了觸覺的策略進步比較多，八個真機任務裡有七個如此（例外是桌面的 00007）。但論文沒有寫每一格試了幾次，所以最後一步本站假設各格都是 20 次相互獨立的試驗，只示範在這個假設下的統計結果。</p>
+  <figure><div class="dd" data-dd="s_results" data-h="520" data-title="微調前後的成功率：真機、模擬與兩者的落差"></div></figure>
+  <ul class="notes">
+    <li><strong>正文的「約 20%、約 40%」：</strong>論文說真機上微調讓只有視覺的多約 20%、視覺＋觸覺的多約 40%。本站從表 1 重算的平均是：桌面 ＋19／＋35 個百分點，半人形約 ＋12／＋32，八個任務合起來約 ＋16／＋34。沒有任何一種平均到 40；40 是單一零件的最大進步（桌面的 00446 和 00581）。</li>
+    <li><strong>預訓練階段，觸覺的幫助不明顯：</strong>只用示範訓練時，視覺＋觸覺的成功率在八個真機任務裡有兩個和只有視覺的一樣（桌面 00581、半人形 00007）；在每格 20 次的假設下，沒有一個零件單獨達到 p &lt; 0.05。兩種策略的平均差距，微調後比微調前大（桌面 16 → 32 個百分點，半人形約 7 → 27，本站計算）。</li>
+    <li><strong>示範次數的對照（論文表 3，模擬）：</strong>10 次示範的策略幾乎不會做（視覺 0.08、視覺＋觸覺 0.02），微調後到 0.21 和 0.34；30 次和 50 次差不多（視覺＋觸覺微調後 0.94 對 0.92）。這張表沒有寫是哪個零件。本站比對發現，30 次那一列有部分數字恰好和零件 00186 的真機結果相同，無法確認是否沿用了該組數據，見文末核對。</li>
+    <li><strong>沒有報告的：</strong>試驗次數、每格訓練了幾個隨機種子、信賴區間或顯著性檢定。圖 6 的曲線有陰影帶，但沒說陰影代表什麼。</li>
+  </ul>
+  <figure class="photo"><img src="figs/s_curves.jpg" alt="VT-Refine 圖 6：三個零件在模擬中微調的成功率曲線，視覺加觸覺與只有視覺" loading="lazy"><figcaption>三個零件在模擬裡微調的過程。藍：視覺＋觸覺；橘：只有視覺。圖：Huang 等，VT-Refine 圖 6（整張縮放，未裁切），CC BY 4.0。</figcaption></figure>
+  <p class="orig"><strong>原圖怎麼看</strong>橫軸是訓練輪數（圖上標 Epochs，0–400），縱軸是模擬裡的成功率。看兩件事：三個零件的藍線起點都比較高（預訓練時觸覺已經有一點幫助），終點也都比較高。中間的差距則不一定拉大：00007 那一張，兩條線的差距到最後沒有變大（本站目測）。曲線的起點和終點，和表 2 的數字接近但不完全相同；論文沒有說明表 2 是取哪一個時間點評估的。</p>
+</section>
+
+
+
+
+
+
+
+<p class="part">收尾　限制、數字核對與總表</p>
+
+<section id="limits">
+  <h2><span class="n num">20</span>哪些地方要打折扣？</h2>
+  <p>FlexiTac 的價值在於便宜、好做、設計檔全部公開。但「便宜好做」和「量得準」是兩回事，下面把各部分的限制整理在一起。</p>
+  <h3>硬體</h3>
+  <ul class="notes">
+<li><strong>硬體：讀數不是力。</strong>沒有校正成牛頓，主要反映垂直於表面的力（法向力），沒有獨立的剪力讀數；第二代沒有公開的力對讀數曲線。每個點的靜止讀數不同，裝到夾爪上或換一片感測墊後要重新記基準值。</li>
+<li><strong>硬體：同一條感測線上的點會互相影響。</strong>被選到的點以外，同一條線上其他被壓的點會把讀數拉低。影響多大，論文沒有量。</li>
+<li><strong>硬體：資料流沒有保護。</strong>每幀沒有檢查碼和編號，掉資料時接收端無法察覺；兩塊讀取板之間沒有同步，時間戳是主機解析完資料的時刻，不是取樣的時刻。</li>
+<li><strong>硬體：很多數字是作者的說法。</strong>製作時間、耐用度、100 Hz、價格都沒有對應的實驗；第二代的技術報告是 arXiv 預印本（arXiv:2604.28156）。</li>
+  </ul>
+  <h3>設計工具、實作與社群</h3>
+  <ul class="notes">
+<li><strong>設計工具還沒有實物驗證。</strong>原始碼自己寫明：沒有任何一包輸出上傳過板廠、插進過連接器或做過導通測試；Gerber 製造包和審查包的 manifest 都標 <code>production_ready: false</code>、狀態是送審候選，其他輸出也沒有取得量產核可。在本站讀過的原始碼和文件裡，找不到任何一個由 Gen 產生的感測器實際做出來並量測的紀錄。Library 的 102 個設計應該看成「幾何上通過檢查的候選」。</li>
+<li><strong>曲面受變形上限和彎曲半徑限制。</strong>軟板能容許的面內變形有限。程式評估這個變形量，預設上限 0.3%，網頁只對判定為雙向彎曲的面放寬到 1% 並提醒先試貼，其餘維持 0.3%。緩彎的圓頂或鞍面如果在上限內，可以選取整面；超過時才縮小範圍或拒絕。把板子剪成梳子狀包住整顆指尖的做法沒有實作。能攤平的面仍要檢查彎曲半徑：「10 倍厚度」是裝上去彎一次的靜態規則，不涵蓋反覆彎折；疊層厚度 0.65 mm 中，護貝膜的部分文件註明沒有量過。</li>
+<li><strong>超過 32 條線的設計沒有讀取板。</strong>工具允許每邊到 64 條，但公開的讀取板最多 32 × 32，而且 32 × 32 板的韌體還不在文件裡。</li>
+<li><strong>感測器不是測力計。</strong>讀值沒有校正成牛頓；repo 擁有者在 issue 裡確認公開設定沒有做絕對力校正。<code>normalized</code> 逐張除以自己的最大值，不能跨張比力道。耐用度「大約一年」是作者的經驗談，沒有公開的壽命測試資料。</li>
+<li><strong>協定沒有錯誤檢查。</strong>沒有檢查碼、序號、長度欄位，所以無法可靠地偵測漏張或錯位：可能出現錯圖，也可能漏了幾張而看不出來。本站的讀取示範用的是合成資料，不代表真實串流的每一種情況。</li>
+<li><strong>時間軸是專案自己整理的清單。</strong>它沒有提供所有嘗試的分母，無法據此估計採用後的成功率；表格裡的數字是各篇作者自述，任務、基線、次數都不同，多半是整套方法的效果而不是單獨加上觸覺的效果，不能互相比較，本站也沒有重現。</li>
+<li><strong>VLA 的成績樣本小。</strong>每格 30 次、一種手臂（SO-100／101）、一片 12 × 32 感測器、一台相機、一次一個任務，這些限制是文件自己列的；成績來自專案頁而非同行評審的論文；本站重算時，五組比較未校正有三組達顯著，Bonferroni 校正後只有兩組。</li>
+<li><strong>本站沒讀到的東西。</strong>Discord 伺服器需要登入，沒有讀；LeFlexiTac 的程式碼沒有下載；flexitac-gen 的程式碼只讀不跑，它的測試（本站數到 1,397 個測試函式）本站沒有執行。</li>
+  </ul>
+  <h3>真機學習（3D-ViTac、Touch in the Wild）</h3>
+  <ul class="notes">
+<li><strong>3D-ViTac（作者自述）</strong>：真實多模態資料收集昂貴；缺乏這款觸覺感測器的模擬，限制了隨機化與資料擴充的規模。</li>
+<li><strong>3D-ViTac（證據沒涵蓋的）</strong>：每格 20 次、沒寫訓練幾次或用幾個種子；隨機範圍只交代蒸蛋的蛋盒 7–10 cm；動作預測長度、去噪步數、控制頻率沒寫，真機訓練程式未公開；「觸覺圖 → 3D 點」同時換了表示法與融合位置，沒有分開測；8 × 8 與 16 × 16 分不出來；人類實驗沒有連到策略表現。</li>
+<li><strong>Touch in the Wild（作者自述）</strong>：只在單臂機器人加平行夾爪（配置仿照手持端）上驗證；多指靈巧手是未來工作。</li>
+<li><strong>Touch in the Wild（證據沒涵蓋的）</strong>：視觸覺預訓練在完整資料下的增益（57/80 → 66/80，本站合計）未達統計顯著；差距最大的是收試管消融裡 30 段示範或 10 個 epoch 這兩個條件，而且這個消融只測了收試管；「w/o Cross-Attention」對照組一次拿掉好幾樣；注意力圖與重建圖是少數挑選的例子；換感測器與留出任務只能說沒測到退步；「重建優於對比式」沒有實驗；預訓練資料量只量了重建誤差，沒量任務成功率。</li>
+<li><strong>兩篇共通</strong>：兩篇論文都沒有寫出實驗用的觸覺正規化公式。本站查到的公開讀取程式，在接觸夠強時把整格除以該格的峰值，所以正規化後的讀值不能直接當成絕對力（仍可能留下部分強弱線索）；論文裡「控制力道」的說法，沒有用絕對力的量測去驗證。兩篇都沒有做統計檢定，本站的 p 值未做多重比較校正。</li>
+  </ul>
+  <h3>模擬與微調（VT-Refine）</h3>
+  <ul class="notes">
+<li><strong>觸覺模擬沒有獨立的剪力：</strong>論文的模型只有法向力；公開程式另算切向力，但只把它投影到墊面法線、併進同一個讀數；Isaac Lab 移植版只看深度。三者都沒有墊子變形、沒有遲滯；作者自己也列了解析度（2 mm，視覺式觸覺可到 1 mm 以下）和沒有剪力這兩點。公開程式裡，每片墊子只感覺得到指定的那一個零件。</li>
+<li><strong>正規化之後，絕對的力不見了：</strong>在公開的桌面版模擬程式裡，最大讀值達到門檻的每一幀都被拉成最大值 1，策略看到的是接觸的位置和形狀（本站推論）。需要控制「用多大力」的任務，這條路線沒有驗證。</li>
+<li><strong>VT-Refine 需要零件的 3D 模型：</strong>模擬要有物體的幾何，論文的零件是照既有資料集 3D 列印的；沒有模型的物體、會變形的物體，目前的流程不支援（作者列的限制）。視覺、觸覺、底層控制三處都要人工校正。</li>
+<li><strong>校正的效果沒有量化：</strong>證據是一張直方圖和一對各只有一條的訓練曲線（未校正的開頭先掉，之後追上）；校正對最終成功率、對真機表現的影響沒有數字，力–讀數曲線也沒有刊出。</li>
+<li><strong>成功率的統計力有限：</strong>試驗次數沒有報告。若假設各格都是 20 次獨立試驗（本站假設），只有視覺的微調進步在單一零件上都沒達 p &lt; 0.05；視覺＋觸覺在桌面五個零件裡有四個達到，但對這五項做 Bonferroni 校正（門檻 0.01）後一個都沒有。把零件合計的檢定是把不同零件當成同質試驗，只能當探索性的參考（半人形只有視覺 p = 0.24；桌面視覺＋觸覺 p &lt; 0.001）。實際次數若不是 20，這些 p 值也會跟著不同。每格是不是只訓練一個隨機種子，也沒有說。</li>
+<li><strong>任務範圍：</strong>五組插頭／插座、零件隨機擺放範圍幾公分、間隙約 2 mm；半人形只做三組，而且沒有模擬的數字可以對照。</li>
+<li><strong>公開的東西不足以原樣重現真機結果：</strong>沒有訓練好的權重，沒有真機端的資料收集與部署程式；官方文件也提醒 Isaac Gym 已不再開發。Isaac Lab 移植版目前提供的是重放、遙操作和錄製，讀數未校正。</li>
+  </ul>
+  <h3>本頁自己的限制</h3>
+  <ul class="notes">
+    <li><strong>沒有讀 Discord。</strong>專案的 Discord 伺服器要登入帳號才能看，本站沒有讀；頁面上沒有任何內容來自 Discord。社群的實作問題只整理了公開的 GitHub issue、官方文件的疑難排解和網站的問答。</li>
+    <li><strong>程式碼只讀不跑。</strong>韌體、讀取程式、設計工具、模擬器的說明都來自閱讀原始碼和設定檔；本站沒有燒錄韌體、沒有執行設計工具或模擬器，也沒有實體感測器可以量。</li>
+    <li><strong>影片主要靠字幕。</strong>四支官方影片讀的是自動產生的英文字幕，少數步驟另外看了畫面；字幕聽錯的地方以論文和文字版指南為準。</li>
+    <li><strong>社群論文只讀到摘要層級。</strong>完整讀過的是四篇核心論文；時間線上其他團隊的論文，只依專案網站和社群論文清單的摘要各寫一行，沒有評論它們的結果。</li>
+    <li><strong>專案還在更新。</strong>本頁依 2026-12-24 抓到的版本整理，網站、文件和程式庫之後的修改不會反映在這裡。</li>
+  </ul>
+</section>
+
+<section id="check">
+  <h2><span class="n num">21</span>數字核對：論文、文件、程式碼哪裡對不上？</h2>
+  <p>本站把頁面上用到的數字都從原始出處重抄或重算了一次。下面列出重算一致的項目，以及來源之間互相對不上的地方。來源不一致時，本頁列出差異，並說明圖解採用的數值與理由。</p>
+  <details class="grp" open><summary>硬體</summary>
+  <ul class="chk">
+<li><strong>硬體｜R1 是 10 kΩ 還是 20 kΩ？</strong>讀取板的零件表料號、論文圖 4 的標示、官方文件都是 10 kΩ；但官方電路圖和貼片座標檔上印的是「20k」。本頁依零件表用 10 kΩ。若實際是 20 kΩ，「觸覺點」那一節滑桿的曲線會整條往右移，結論不變。</li>
+<li><strong>硬體｜製作時間。</strong>技術報告：每片約 5 分鐘。製作指南、官方文件、網站、影片：不到 3 分鐘或約 3 分鐘。都不是計時實驗。</li>
+<li><strong>硬體｜價格。</strong>軟板一對有 3.55、1.36、2.5、2.57 四個數字，讀取板有 3.10、2.61、5 三個數字，差別來自訂量和文件。本站加總：論文三項 3.55 + 3.10 + 25 = 31.65（訂 30 套）、1.36 + 2.61 + 25 = 28.97（訂 1000 套）；不含 Arduino 為 6.65 和 3.97。指南逐項：感測墊 3.03（指南寫約 4）、讀取板加 Arduino 30.10、線材（兩條排線、兩個轉接座、USB 線）10.14，合計 43.27；這個合計用的是指南第 10、11 項的轉接座，多件裝的線材先換算成單件價格並四捨五入到美分（保留原始精度、最後才取整會是 43.26）。第一代材料表逐項 38.49（表上寫約 35；線材只計排線 3.05，USB 線列在工具類、未計入）。</li>
+<li><strong>硬體｜100 Hz。</strong>技術報告寫 100 Hz；官方文件寫「約 100 幀／秒，視電腦而定」，同頁範例輸出印的是 85.3 和 87.1。專案沒有公布時序量測。本站估算（類比轉換 4.99 毫秒、序列傳輸 1.93 毫秒）用了 ATmega328P 規格書的數字，沒有實測；兩項各自小於 10 毫秒，不等於證實整機達到 100 Hz。</li>
+<li><strong>硬體｜韌體有兩份。</strong>硬體程式庫的韌體掃 16×32（每幀 514 位元組）；官方文件預設的韌體掃 12×32（每幀 386 位元組）。兩份讀取程式的門檻和除數也不同（15／60 與 25／30）。</li>
+<li><strong>硬體｜力對讀數的曲線：公開的只有第一代。</strong>0 到 12 N 的曲線、1 到 9 N 對數線性、超過 9 N 開始飽和，都是 3D-ViTac（CoRL 2024）附錄對手工導電線版本量的。第二代也量過：VT-Refine（CoRL 2025）用 DMA 850 量力對讀數的曲線來校正模擬，但只刊出校正後的讀數分布直方圖，附錄寫工作範圍約 0.2–10 N；技術報告說有「近似線性的反應區間」，沒有附量測資料。所以沒有公開的曲線能把第二代的讀數換算成牛頓。</li>
+<li><strong>硬體｜寫法不同但指同一件事。</strong>12×32 與 32×12 指同一片；「三層」與「五層」差在算不算護貝膜。</li>
+<li><strong>硬體｜第一代的「3 mm」：來源互相矛盾。</strong>3D-ViTac 論文寫解析度是「每個感測點 3 mm²」，專案網站寫的是 3 mm 的間距。面積和長度是不同的量，不能當成同一個意思：間距 3 mm 的方格，每格佔地約 9 mm²。本站依同一篇論文圖 2 標示的感測區邊長（4.8 cm ÷ 16 = 3 mm，本站計算）和專案網站，採用「間距 3 mm」；論文的 3 mm² 無法據此確認。</li>
+<li><strong>硬體｜本站額外讀的官方資料。</strong>讀取板電路圖（官方文件連結的 PDF）、讀取板製造檔裡的零件表、PyFlexiTac 的韌體與讀取程式、互動教材 Learn FlexiTac、感測墊幾何檔。第一代教學影片只讀了字幕和文字版指南；字幕把 Velostat、polyimide 聽錯的地方以指南為準。</li>
+  </ul></details>
+  <details class="grp"><summary>設計工具、實作與社群</summary>
+  <ul class="chk">
+<li><strong>FlexiTac-Gen 的現成感測器數</strong>：本站從 Library 的索引檔數到 102 個（19 個部位 × 4 種間距 = 76，加上 26 個 UMI 錐形指尖），和 README 的「102 sensors」一致。專案首頁那張卡片寫的「13 generated designs」是示範影片裡展示的設計數，不是 Library 的總數，兩者算的東西不同。</li>
+<li><strong>讀取板分配</strong>：依網頁 <code>boards.js</code> 的規則重算，102 個裡 73 個配 32×16 板、29 個配 32×32 板、0 個沒有板可配。32×32 板在文件與網頁都標為開發中。</li>
+<li><strong>擺格點的簡化公式</strong>：對 UMI fin-ray 手指（邊框 65 × 25.8 mm）算出 1 mm 為 32 × 25、1.5 mm 為 32 × 17、2 mm 為 32 × 12、3 mm 為 21 × 8，和 Library 四個現成感測器的列數、欄數、點數、感測區尺寸全部相同。</li>
+<li><strong>檔案大小上限</strong>：網頁的上限是整筆請求 64 MiB，其中預留 256 KiB 給標頭、4 個位元組給長度欄位，所以能載入的 STL 是 66,846,716 位元組以下，約 63.75 MiB。</li>
+<li><strong>尾巴寬度</strong>：（接點數 + 1）× 0.5 mm，12 點 6.5 mm、32 點 16.5 mm，與製程設定檔記載的參考設計尾寬一致；16 點 8.5 mm 是本站照同一公式推算的。內凹圓角的檢查門檻 0.5 × cos 5° = 0.498097 mm，與文件的表格一致。彎曲半徑 10 × 0.65 = 6.5 mm、10 × 0.2 = 2 mm，與程式註解一致。</li>
+<li><strong>每片板的檢查項數</strong>：本站數 <code>drc.py</code> 的錯誤碼表得到 30 項，和 README 的「30 records per board」一致。</li>
+<li><strong>讀取程式的模擬</strong>：6 張合成畫面（讀值裡不含 AA），設定一致時讀到 6 張；韌體 16 列、讀 12 列讀到 6 張（上 4 列為空）；韌體 12 列、讀 16 列讀到 3 張，下一張的 AA 55 落在資料索引 384、385，也就是列索引 12 的前兩格；欄數 31 讀到 6 張但逐列錯位。與文件症狀表的三列描述相符。</li>
+<li><strong>GitHub issue／PR</strong>：四個 repo 共 24 筆（4 + 11 + 7 + 2），其中 15 筆有 OWNER 標記的留言、7 筆無任何留言、2 筆只有其他身分標記的留言。這是照 GitHub 的身分標記數的，不等於留言者的實際身分。</li>
+<li><strong>Awesome-FlexiTac 清單</strong>：38 張卡片，層級 28 / 8 / 1 / 1；主題標籤合計 57 次（22、18、5、5、3、2、2）；「用 FlexiTac 做的」28 張依發表處分為 16 / 3 / 6 / 3。首頁時間軸 19 張卡片中有 16 張也在清單裡，時間軸上的 12 個 arXiv 編號都能在清單資料中找到。</li>
+<li><strong>社群論文的數字</strong>：首頁時間軸引用的 28.54%、50% → 72.5%、29.2% → 78.3%、47%、27.5% → 45.9%、12 與 3，都能在清單所附的論文摘要裡找到相同的數字（59.2% 例外，它只出現在清單的註記）。首頁寫 ViTaForce「40 到 50 個百分點」，摘要是三個任務分別 50、48、40。TactX 的 27.5% 是只用視覺的基線，不是「同一個方法的前後」。四足那篇的 28.54% 是對純視覺與視觸覺基線；DexFLEX 的 29.2% → 78.3% 是整個控制器的比較，清單註記拿掉觸覺是 59.2%。</li>
+<li><strong>VLA 的統計</strong>：五組雙尾 Fisher 精確檢定（假設兩組獨立）的 p 值為 0.0575、0.0211、0.2882、0.0061、0.0048；未校正時三組低於 0.05，Bonferroni 校正五次比較後兩組。觸覺 token 佔比 32 ÷ 488 = 6.6%、4 ÷ 117 = 3.4%。50 個動作 ÷ 每秒 10 個 = 5 秒。</li>
+<li><strong>來源之間對不上的地方</strong>：V2 製作時間首頁寫約 3 分鐘、技術報告寫約 5 分鐘；README 說 CI 在 Python 3.9 與 3.12 上跑測試，公開 repo 裡的 CI 設定只跑 3.12。</li>
+<li><strong>不同設計的製程差異</strong>：技術報告描述的是手工設計的原版 V2，補強片是 0.2 mm 的 PI；Gen 產生的設計用自己的製程設定，0.2 mm 軟板在金手指處加 0.1 mm 補強片。兩組數字各自適用於各自的設計，不是同一片板子的兩種說法。</li>
+<li><strong>算的東西不同、不算矛盾</strong>：首頁 CoRL 2026 一排的「7 works」是會議作品數，8 張卡片是加上同月發布的 FlexiTac-Gen；文件說首次造訪下載約 7 MB，那是傳輸量，本站沒有量，repo 裡對應資料夾在磁碟上約 14 MB，兩者不能直接比。</li>
+  </ul></details>
+  <details class="grp"><summary>真機學習（3D-ViTac、Touch in the Wild）</summary>
+  <ul class="chk">
+<li><strong>3D-ViTac 表 1</strong>：論文給成功率，本站乘以 20 換回次數（全部是整數）。四任務合計 RGB 40、RGB＋觸覺圖 55、點雲 46、點雲＋觸覺圖 50、點雲＋3D 觸覺點 68（各 80 次）。16 格單一任務比較中，點雲＋3D 觸覺點全部較高，5 格 p &lt; 0.05（本站重算，雙尾 Fisher，未校正）。本站合計比較：RGB → ＋觸覺圖 p = 0.024；點雲 → ＋觸覺圖 p = 0.63；點雲＋觸覺圖 → 點雲＋3D 觸覺點 p = 0.002；點雲 → 點雲＋3D 觸覺點 p &lt; 0.001。合計把四個任務當同一批，是簡化；論文沒有做統計檢定。</li>
+<li><strong>3D-ViTac 消融</strong>：表 2 與圖 6 沒有另載試驗次數，本站依主實驗每組 20 次換算（成功率都是 0.05 的倍數，與 20 次相容），以下檢定依此假設。圖 6 柱上標示換成次數後，8 × 8 與 16 × 16 是 17 對 17（蒸蛋）、17 對 18（六角扳手），p = 1；論文文字寫 16 × 16「slightly outperform」。二值對連續 16 × 16 合計 27/40 對 35/40，p = 0.059。單相機＋觸覺對三相機無觸覺：16 對 11（p = 0.18）、14 對 13（p = 1）。</li>
+<li><strong>3D-ViTac 內部不一致</strong>：表 1 的「Egg Steaming」在表 2 寫成「Egg Cooking」（同一欄數字相同）；圖 3 寫「Fast Point Sampling」、內文是 Farthest Point Sampling；感測點寫「3 mm²」（面積），由圖 2 的 4.8 cm ÷ 16 推得的是約 3 mm 的格距（長度），兩者不是同一個物理量，原意未能確認；主文說六角扳手的手中調整「用左手」、附錄說左右手合作；任務各四步、表中列三步加整個任務；讀取 32.2 FPS、ROS 30 Hz、資料 10 Hz 是三個不同的數字。</li>
+<li><strong>3D-ViTac 人類實驗</strong>：圖 5 量的是完成時間，10 位新手、兩組各 5 人、每人 5 次；論文沒有數字表，本站只給讀圖的近似值，也沒有做檢定。</li>
+<li><strong>Touch in the Wild 表 1</strong>：四任務合計 只用視覺 36、直接串接 47、不預訓練 57、預訓練 66（各 80 次）。12 格單一任務比較中完整方法全部較高，4 格 p &lt; 0.05，其中 3 格是對「只用視覺」。本站重算的相鄰比較：＋觸覺 p = 0.113、＋聯合編碼器 p = 0.135、＋視觸覺預訓練 p = 0.133，都未達顯著。跨兩步則達顯著：只用視覺 36 → 不預訓練的聯合編碼器 57，p = 0.0013；直接串接 47 → 完整 66，p = 0.0016；只用視覺 → 完整 p &lt; 0.001。擦白板上直接串接（9/20）低於只用視覺（11/20），p = 0.75。</li>
+<li><strong>Touch in the Wild 圖 7</strong>：只測收試管。成功率由本站讀圖（都是 0.05 的倍數）；圖 7 沒有另載試驗次數，以下依每組 20 次換算。30 段示範：扶正 0 對 0.90（0 對 18 次，p &lt; 0.001）、插入 0 對 0.30（0 對 6 次，p = 0.020）；10 個 epoch：扶正 2 對 19 次、插入 1 對 13 次（皆 p &lt; 0.001）。其餘六張小圖（五種不同設定，其中一種重複出現），插入這一步相差 2–5 次，皆不顯著；扶正這一步在 60 段與 100 段示範時兩者相同。同一設定（197 段、60 個 epoch）在圖中出現兩次、數值不同：上排 14｜17 與表 1 一致，下排 14｜16。</li>
+<li><strong>Touch in the Wild 附錄表</strong>：附錄表 2、3 沒有另載試驗次數，本站依每組 20 次換算：換新感測器 17 對 17、留出收試管 17 對 16、留出擦白板 14 對 15，p 皆為 1。若真實成功率是 85% 對 70%，20 對 20 次的 Fisher 檢定只有約 12% 的機率測得出來（本站推算），所以這些表不足以證明「一樣好」。兩個留出實驗，論文都寫預訓練集從約 2,700 段剩約 2,500 段。</li>
+<li><strong>遮蔽與維度</strong>：24 × 32 切 4 × 4 得 6 × 8 = 48 塊；程式用 int(48 × 比例)，比例 0.6–0.8 對應 28–38 塊，實際占比約 58.3%–79.2%（本站推算）；2 × 768 = 1,536 維。3D-ViTac：512 ＋ 4 × 256 = 1,536 點（兩個 1,536 是巧合）。</li>
+<li><strong>Touch in the Wild 論文與程式</strong>：論文說 95% 的樣本會遮蔽，公開程式每個 batch 抽一次、同批的遮蔽塊數相同（實作細節，每筆樣本被遮的機率不變）；論文寫 CLIP 學習率 3e-5、訓練 60 個 epoch，設定檔預設 2e-5、200 個 epoch；論文把輸入寫成 24 × 32，程式存成 12 × 64 再拆；論文的 cross-attention 公式沒有殘差，程式有；在預設的 cls 模式下，兩次跨模態注意力各只有一個 key（本站查閱程式；程式另有多 key 的 patch 模式）。動作執行：論文只寫一次預測 16 步；真機腳本預設每 6 個控制週期重新推論一次，通常只送出時間戳還沒過期的動作（留 10 毫秒裕度）；若全部來不及，就把最後一個目標重新排到下一個控制時點。時間戳一處寫微控制器、一處寫主機時鐘。</li>
+<li><strong>Touch in the Wild 資料占比</strong>：圖 4 是預訓練示範在三類之間的分布，四個主要任務占 38.2%。表 1 列的 197、170、160、105 段是下游訓練策略用的示範，另計，共 632 段（本站加總）；兩組數字屬於不同的資料集，不能直接相除。</li>
+<li><strong>影片與論文</strong>：Touch in the Wild 官方影片旁白說感測墊是壓阻膜夾在導電紗線之間，論文寫的是軟性電路板電極。</li>
+  </ul></details>
+  <details class="grp"><summary>模擬與微調（VT-Refine）</summary>
+  <ul class="chk">
+<li><strong>VT-Refine 的力公式，論文和公開程式不同：</strong>論文（正文與補充 B.2）的法向力是彈簧並聯阻尼 <code>−(k_n·d + k_d·ḋ)</code>，k_n = 1.0、k_d = 3×10⁻³；公開的 <code>tactile_sensor.py</code> 法向力只有 <code>K_N × depth</code>，沒有阻尼項，另有一個論文沒寫的切向力（K_T = 0.1、μ = 2.0，上限是 μ × 法向力），兩者相加後投影到墊面法線才輸出。本頁兩種都畫，分開標示。</li>
+<li><strong>論文公式的正負號前後不一致：</strong>正文把 d 叫「穿入深度」，補充材料 (ii) 叫它「符號距離」，並把穿入速度 <code>ḋ</code> 寫成法線和取樣點自身速度的內積（正文說的是沿接觸法線的相對速度，動畫採後者），(iv) 又說「d 為負代表沒有接觸」；同一節先說輸出是兩個通道，後面寫成 R×C×4。補充材料的表把深度標為 m、法向力標為 N，但 k_n、k_d 沒有另列單位。本頁照抄公式；動畫第 4 步只顯示括號內的純量 <code>q = k_n·d + k_d·ḋ</code>（d 取穿入深度，壓入為正），不畫力的方向。</li>
+<li><strong>正規化規則：</strong>論文寫的是每個點各自和門檻 τ 比，沒有數字；公開的桌面程式先截掉負值，整片這一幀的最大值小於 0.0002 時除以固定值 0.0008，否則除以該最大值；半人形的程式沒有門檻分支，最大值大於 0 就除以它。</li>
+<li><strong>「達門檻後共同的 K_N 因子可以約掉」</strong>是本站的簡化推導：把公開桌面版程式的兩段式子相除，忽略切向力、假設接觸幾何固定。論文沒有這個說法；把切向力算進來後，K_N 不一定能約掉，尤其是切向力由 K_T·|v_t| 決定、而且在墊面法線上的投影不為零的時候。「門檻相當於 0.2 mm」同樣只在物體法線和墊面法線對齊時成立。</li>
+<li><strong>校正的證據：</strong>論文說直方圖「幾乎完全重疊」；本站從圖 4 量（第一格被截掉，不計），其餘 19 格的交集占真機的 91%、模擬的 93%，各自正規化後約 92%，差最多的一格約 333 對 214。圖 10 的說明寫校正過的曲線「單調上升」，圖上的曲線其實有起伏，中段還有幾處是未校正的那條較高；「未校正者回到真機落差較大」沒有任何數字。力–讀數曲線本身沒有刊出。</li>
+<li><strong>半人形的感測墊：</strong>論文通篇寫 12 × 32、間距 2 mm；公開的半人形程式是 8 × 16、間距 3 mm（四片共 512 點）。</li>
+<li><strong>策略輸入、隨機範圍、點雲雜訊、微調步數：</strong>論文和公開設定檔有兩處不一致（隨機範圍、點雲雜訊），一處論文留了條件（關節角輸入），一處論文沒給數字（微調步數），見「30 次真機示範」一節的註記。本頁的流程圖以論文和公開的桌面版設定為例，數字註明出處；半人形版的設定不同。</li>
+<li><strong>試驗次數沒有報告：</strong>論文（含 LaTeX 原始碼裡的註解）沒有報告每格試幾次。真機成功率全是 0.05 的倍數；若各格次數相同，能湊出全部數字的最小次數是 20（本站推算）。本頁的 p 值與信賴區間只示範本站假設下的結果，並在圖上標明：真機每格 20 次、模擬每格 100 回合，各次相互獨立。試驗次數會影響檢定結果：同樣是 0.40 → 0.80，每組 10 次時 p ≈ 0.170，每組 20 次時 p ≈ 0.022。模擬的數字是 0.01 的倍數，公開的評估設定檔是 100 個環境。</li>
+<li><strong>平均與落差（本站從表 1、表 2 重算）：</strong>桌面真機，只有視覺 0.34 → 0.53，視覺＋觸覺 0.50 → 0.85；模擬 0.264 → 0.602 與 0.424 → 0.856。論文說「真機到模擬約掉 5–10%、模擬回真機更小」：視覺＋觸覺是 −7.6 與 −0.6 個百分點，相符；只有視覺是 −7.6 與 −7.2，回程只小 0.4 個百分點，兩程相近。只有視覺的去程，各零件介於 −17 到 ＋2 個百分點。</li>
+<li><strong>論文表 3 和表 1、表 2 的比對：</strong>表 3 的說明寫「只在模擬裡比較」，沒有標零件編號。本站比對發現，30 次示範那一列只有視覺的 0.40 → 0.65，恰好和表 1（真機）零件 00186 的數字相同（表 2 模擬的 00186 是 0.32 → 0.72）；同一列視覺＋觸覺的 0.48 → 0.94 則和表 2 的 00186 相同。無法確認表 3 是否沿用了這些數據；論文沒有說明，本頁照表列出。</li>
+<li><strong>Isaac Lab 移植版和論文的模擬器不是同一個東西：</strong>公式是 <code>clamp(5000 × 深度, 0, 10) ÷ 10</code>，穿入 2 mm 飽和（本站計算）；取樣面在墊面前方 1.4 mm；沒有阻尼項、沒有切向力、沒有雜訊門檻、只有一個環境、沒有訓練程式。本頁沒有把它當成論文結果的重現。</li>
+<li><strong>訓練規模的數字：</strong>100 個平行環境和 2000 輪上限出自公開的桌面版設定檔（半人形版的上限是 1000 輪），每輪 24,000 步是本站的乘法。論文只寫每個環境每輪收集 30 次決策、每批資料做 10 個 PPO epoch，沒有寫環境數、訓練時間與硬體。圖 6 橫軸的「Epochs」沒有定義，本頁不把它換算成步數或時間。</li>
+  </ul></details>
+</section>
+
+<section id="table">
+  <h2><span class="n num">22</span>一張表總結</h2>
+  <p class="g-swipe">← 左右滑動查看完整表格 →</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>部分</th><th>做什麼</th><th>實作</th><th>關鍵數字</th></tr></thead>
+    <tbody>
+<tr><td>觸覺點</td><td>把按壓變成電阻的變化，再變成電壓</td><td>Velostat 壓阻薄膜夾在上下銅電極之間；和 R1 分壓後接 Arduino 的 A0</td><td>整片厚度 &lt; 1 mm；R1 10 kΩ；10 位元 ADC 右移成 0–255</td></tr>
+<tr><td>行列掃描</td><td>用少量接線讀幾百個點</td><td>12 條感測線 × 32 條驅動線；4 顆 74HC595 移位暫存器 + 1 顆 CD74HC4067 多工器</td><td>384 點、44 條線；32×16 讀取板的掃描電路用到 Arduino 的 8 支訊號腳（本站計數）</td></tr>
+<tr><td>感測墊（第二代）</td><td>提供電極和薄膜的疊層</td><td>兩片軟性電路板 + Velostat + 兩張護貝膜，聚醯亞胺膠帶封邊</td><td>間距 2 mm；24 × 64 mm；組裝：熟悉後不到 3 分鐘（官方文件）／約 5 分鐘（技術報告）</td></tr>
+<tr><td>感測墊（第一代）</td><td>同上，手工製作</td><td>每面 16 條導電線，3M 468MP 雙面膠</td><td>16 × 16 = 256 點；間距 3 mm；不到 30 分鐘（指南）；約 32 Hz</td></tr>
+<tr><td>讀取板與韌體</td><td>掃描並把讀數送給電腦</td><td>Arduino Nano；每幀 AA 55 + 每點 1 位元組；2,000,000 baud</td><td>56.8 × 39.9 mm；每幀 386 位元組；100 Hz（技術報告）</td></tr>
+<tr><td>主機程式</td><td>找幀頭、扣基準值、正規化</td><td>30 幀中位數當基準值；扣掉基準值和門檻後，峰值未達門檻就除以固定除數，達到門檻則除以當幀最大值；硬體程式庫的程式畫圖前再做時間平滑</td><td>門檻 15／除數 60（硬體程式庫）；25／30（PyFlexiTac）</td></tr>
+<tr><td>成本</td><td>一套的材料費</td><td>軟板一對 + 讀取板 + Arduino Nano</td><td>論文三項加總 31.65（30 套）／28.97（1000 套）美元；其中 Arduino 約 25</td></tr>
+<tr><td>設計工具 FlexiTac-Gen</td><td>從夾爪的 STL 產生兩片軟性電路板的製造檔</td><td>確定性的 Python 程式，網頁版在瀏覽器裡執行：選面 → 攤平 → 擺格點 → 佈線 → 30 項檢查 → Gerber</td><td>預設間距 2 mm；每邊最多 32 條（可調到 64）；UMI 手指得 32 × 12 = 384 點；Library 102 個設計；尚無實物驗證</td></tr>
+<tr><td>故障排除</td><td>分辨問題在感測墊、接頭、韌體還是讀取設定</td><td>畫面開頭 AA 55，後接 列 × 欄 個位元組，沒有檢查碼；列數欄數要和韌體一致</td><td>12 × 32 = 384 位元組；2,000,000 baud；參考約 100 fps；基線取第一次讀取的前 30 張，PyFlexiTac 預設門檻 25</td></tr>
+<tr><td>社群與時間軸</td><td>同一種感測器被帶到不同機器人和學習方法上</td><td>首頁時間軸 19 張卡片；Awesome-FlexiTac 清單 38 張</td><td>清單中 28 張標為直接使用；ICRA 2026 兩篇、IROS 2026 三篇、CoRL 2026 六篇社群論文</td></tr>
+<tr><td>接進 VLA（LeFlexiTac）</td><td>替 Pi0.5 與 SmolVLA 加上觸覺輸入</td><td>小型 CNN 把觸覺圖變成 token。Pi0.5 的順序：影像 256 → 觸覺 32 → 文字與關節位置最多 200；SmolVLA：影像 64 → 文字最多 48 → 觸覺 4 → 關節位置 1。flow matching 分 10 輪產生 50 個動作</td><td>每格 30 次；本站重算，五組比較未校正三組達顯著，Bonferroni 校正後兩組</td></tr>
+<tr><td>觸覺怎麼進策略</td><td>同一格壓力圖的四種給法</td><td>分開編碼（CNN → 向量）；同一個 3D 空間（點雲）；預訓練特徵；各自成策略再合議</td><td>一片墊 12 × 32 = 384 個讀值；說明文件：哪種好要在自己的任務上測</td></tr>
+<tr><td>3D-ViTac</td><td>把每個 taxel 變成帶讀值的 3D 點，和相機點雲合併</td><td>forward kinematics 定位；PointNet++（256 維）→ Diffusion Policy → 關節狀態序列</td><td>512 ＋ 4 × 256 = 1,536 點；整個任務（本站合計）68/80，對點雲＋觸覺圖 50/80（本站檢定 p = 0.002）</td></tr>
+<tr><td>Touch in the Wild：資料</td><td>手持 UMI 式夾爪在實驗室外收影像＋觸覺</td><td>GoPro 魚眼 60 Hz、兩片 12 × 32 墊各 23 Hz、QR code 對時</td><td>約 962 g；260 萬組以上配對、2,700 多段示範、43 種任務、12 個環境</td></tr>
+<tr><td>Touch in the Wild：預訓練與策略</td><td>遮掉 60%–80% 的觸覺小塊，看影像補回整張圖；再接擴散策略</td><td>CLIP ViT-B/16 ＋ 3 層 CNN ＋ 兩次 cross-attention → 1,536 維；U-Net 擴散策略，預測 16 步</td><td>整個任務（本站合計）：只用視覺 36/80 → 完整 66/80；視觸覺預訓練那一步 57 → 66（本站檢定 p = 0.13）；30 段示範時扶正 0 對 18 次（本站讀圖，依每組 20 次換算）</td></tr>
+<tr><td>觸覺模擬（論文）</td><td>每個取樣點查物體的 SDF，用彈簧並聯阻尼把穿入深度換成法向力</td><td>TacSL＋Isaac Gym</td><td>12 × 32 點、間距 2 mm；k_n = 1.0、k_d = 3×10⁻³</td></tr>
+<tr><td>觸覺模擬（公開程式）</td><td>法向力 = 穿入深度 × K_N（沒有阻尼項），加上切向力後取垂直墊面的分量；每片墊子只對一個零件查距離</td><td>NVlabs/vt-refine 的 easysim-envs</td><td>K_N = 1.0、K_T = 0.1、μ = 2.0；桌面版（ALOHA）四片共 1536 點，半人形版 512 點</td></tr>
+<tr><td>Isaac Lab 移植版</td><td>重放軌跡、網頁遙操作，同時顯示觸覺</td><td>Isaac Sim 6.2／Isaac Lab 3.0＋Warp</td><td>深度以公尺計：5000 × 深度，截到 0–10 後除以 10；取樣面在墊面前 1.4 mm；未校正</td></tr>
+<tr><td>模擬對真機的校正</td><td>調 k_n、k_d 貼合力–讀數曲線；兩邊共用正規化</td><td>論文：DMA 850 量測；公開桌面版程式：門檻＋每幀最大值</td><td>公開桌面版（ALOHA）：門檻 0.0002、固定值 0.0008；論文圖 4 直方圖 19 格的交集占真機 91%、模擬 93%（本站量測，不計被截掉的第一格）</td></tr>
+<tr><td>VT-Refine 預訓練</td><td>真機示範訓練視覺＋觸覺的擴散策略</td><td>點雲 512 點＋觸覺點 → PointNet → 擴散策略</td><td>每個零件 30 次示範；桌面版設定：動作塊 16 步、執行 8 步</td></tr>
+<tr><td>VT-Refine 模擬微調</td><td>在模擬裡用強化學習微調同一個策略，再直接放回真機</td><td>DPPO，稀疏獎勵，評論家看低維狀態</td><td>桌面版設定檔：100 個平行環境；每輪 24,000 步（本站計算）</td></tr>
+<tr><td>VT-Refine 結果</td><td>五組插頭／插座，微調前後的成功率</td><td>論文表 1（真機）、表 2（模擬）</td><td>桌面真機平均：視覺＋觸覺 0.50 → 0.85，只有視覺 0.34 → 0.53（本站計算）</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <p>內容依下列公開來源整理（2026-12-24 讀取）：專案網站 flexitac.github.io 與官方文件、四篇論文的 LaTeX 原始檔與 PDF（FlexiTac arXiv 2604.28156、3D-ViTac arXiv 2410.24091、Touch in the Wild arXiv 2507.15062、VT-Refine arXiv 2510.14930）、官方程式庫（FlexiTac、3D-ViTac 硬體、Isaac Sim 觸覺模擬、VT-Refine 及其子模組、Touch in the Wild、社群論文清單）、三份製作指南、四支官方影片的字幕，以及這些程式庫的公開 issue。</p>
+  <p>四篇論文以 CC BY 4.0 授權發布；本頁標示「圖：…，CC BY 4.0」的圖片取自這些論文，裁切或縮小之處已在圖說註明。其餘動畫皆為本站自繪；動畫裡標「示意」的場景、曲線和數字是為了說明而畫的，不是量測資料。標「本站」的計算、統計與推論是本站自己做的，不是作者的結論。專案網站與文件的圖片沒有轉載，只附來源連結；官方影片用 YouTube 嵌入，點擊後才載入播放器。</p>
+</div></footer>
+<script src="lib.js"></script>
+<script src="../assets/readnav.js" defer></script>
+<script src="widgets/w_o_map.js"></script>
+<script src="widgets/w_h_cost.js"></script>
+<script src="widgets/w_h_matrix.js"></script>
+<script src="widgets/w_h_readout.js"></script>
+<script src="widgets/w_h_stack.js"></script>
+<script src="widgets/w_h_taxel.js"></script>
+<script src="widgets/w_g_diag.js"></script>
+<script src="widgets/w_g_eco.js"></script>
+<script src="widgets/w_g_gen.js"></script>
+<script src="widgets/w_g_vla.js"></script>
+<script src="widgets/w_l_fuse3d.js"></script>
+<script src="widgets/w_l_repr.js"></script>
+<script src="widgets/w_l_vitac.js"></script>
+<script src="widgets/w_l_wild.js"></script>
+<script src="widgets/w_l_wildres.js"></script>
+<script src="widgets/w_s_calib.js"></script>
+<script src="widgets/w_s_refine.js"></script>
+<script src="widgets/w_s_results.js"></script>
+<script src="widgets/w_s_sim.js"></script>
+
+<script>
+(function () {
+  var names = { HYmMbsrwWFA: 'FlexiTac 總覽與組裝', '8eTpFYgae64': '3D-ViTac 感測器製作教學', AEt30ttJ9A8: 'VT-Refine', gMoedqqJ0Rg: 'Touch in the Wild' };
+  document.querySelectorAll('.yt[data-yt]').forEach(function (box) {
+    var id = box.getAttribute('data-yt'), start = parseInt(box.getAttribute('data-start') || '0', 10), label = box.textContent.trim();
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+    box.textContent = '';
+    var b = document.createElement('button'); b.type = 'button';
+    var p = document.createElement('span'); p.className = 'play'; b.appendChild(p);
+    var t = document.createElement('span'); t.textContent = label;
+    var s = document.createElement('span'); s.className = 'src';
+    var mm = Math.floor(start / 60), ss = ('0' + (start % 60)).slice(-2);
+    s.textContent = '官方影片（YouTube）：' + (names[id] || id) + (start ? '，從 ' + mm + ':' + ss + ' 開始' : '') + '。點一下才會載入。';
+    t.appendChild(s); b.appendChild(t); box.appendChild(b);
+    b.addEventListener('click', function () {
+      var f = document.createElement('div'); f.className = 'frame';
+      var i = document.createElement('iframe');
+      i.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1' + (start ? '&start=' + start : '');
+      i.allow = 'autoplay; encrypted-media; picture-in-picture'; i.allowFullscreen = true; i.title = label;
+      f.appendChild(i); box.textContent = ''; box.appendChild(f);
+    });
+  });
+})();
+</script>
+</body>
+</html>
